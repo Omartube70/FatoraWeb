@@ -38,7 +38,7 @@
             </label>
             <label class="ad-field"><span>من تاريخ</span><input class="ad-input" type="date" value="@_from" @onchange="e => OnFilter(v => _from = v, e)" /></label>
             <label class="ad-field"><span>إلى تاريخ</span><input class="ad-input" type="date" value="@_to" @onchange="e => OnFilter(v => _to = v, e)" /></label>
-            <div class="ad-field" style="grid-column: span 2">
+            <div class="ad-field ad-field--wide">
                 <span>النتيجة</span>
                 <div class="ad-chips" role="group" aria-label="النتيجة">
                     <button type="button" class="ad-chip" aria-pressed="@(_result == "")" @onclick='() => SetResult("")'>الكل<b>@N(_all)</b></button>

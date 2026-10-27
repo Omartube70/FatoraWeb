@@ -60,7 +60,7 @@
             <AdKpi Index="1" Tone="teal" Icon="@Icons.Material.Filled.VpnKey" Label="دخول بمفتاح المزامنة" Value="@N(_d.SyncKey)">
                 <Sub><span>@(total == 0 ? "—" : N((double)_d.SyncKey / total * 100, 0) + " ٪") من الدخول</span></Sub>
             </AdKpi>
-            <AdKpi Index="2" Tone="sky" Icon="@Icons.Material.Filled.Storefront" Label="محلات جاهزة" Value="@($"{_d.Shops.Count(s => s.SafeToDisableLegacy)} / {_d.Shops.Count}")">
+            <AdKpi Index="2" Tone="sky" Icon="@Icons.Material.Filled.Storefront" Label="محلات جاهزة" Value="@($"{_d.Shops.Count(s => s.SafeToDisableLegacy)} من {_d.Shops.Count}")">
                 <Sub><span>جاهز = لا مستخدم بدون مفتاح ولا دخول قديم خلال ١٤ يوماً</span></Sub>
             </AdKpi>
             <AdKpi Index="3" Tone="rose" Icon="@Icons.Material.Filled.PersonOff" Label="مستخدمون بدون مفتاح" Value="@N(_d.Shops.Sum(s => s.UsersWithoutSyncKey))">

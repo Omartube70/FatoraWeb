@@ -1529,7 +1529,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 
 @media (min-width: 1500px) {
     .ad-page { gap: 1.5rem; }
-    .ad-kpis { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.15rem; }
+    .ad-kpis { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1.15rem; }
     .ad-kpi__value { font-size: 2.35rem; }
     .ad-card { padding: 1.3rem 1.5rem 1.45rem; }
     .ad-table { font-size: .97rem; }
@@ -1545,7 +1545,21 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 @media (max-width: 720px) {
     .ad-container.mud-container { padding-inline: .75rem; }
     .ad-tablewrap--tall { max-height: none; }
-    .ad-kpi__value { font-size: 1.8rem; }
+
+    /* two numbers per row on a phone, not one tall card each */
+    .ad-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .ad-kpi { padding: .75rem .8rem .65rem; }
+    .ad-kpi__head { gap: .45rem; }
+    .ad-kpi__icon { width: 30px; height: 30px; border-radius: 10px; }
+    .ad-kpi__icon .fx-i { width: 18px; height: 18px; }
+    .ad-kpi__label { font-size: .74rem; }
+    .ad-kpi__value { font-size: 1.5rem; margin-block: .45rem .15rem; }
+    .ad-kpi__sub { font-size: .72rem; gap: .2rem .5rem; }
+    .ad-filterbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* chart date labels: one in six on a phone, so they do not run into each other */
+    .ad-bars__labels span:not(:nth-child(6n+1)) { visibility: hidden; }
+    .ad-pagehead .ad-tools { width: 100%; }
 }
 
 /* ============================================================== sync pages */
@@ -1614,6 +1628,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 }
 
 .ad-filterbar .ad-search { max-width: none; }
+.ad-field--wide { grid-column: 1 / -1; }
 
 /* paging */
 .ad-pager {

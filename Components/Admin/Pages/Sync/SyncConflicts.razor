@@ -37,7 +37,7 @@
                     @foreach (var t in AdminLabels.AllEntityTypes) { <option value="@t.Key">@t.Value (@t.Key)</option> }
                 </select>
             </label>
-            <div class="ad-field" style="grid-column: span 2">
+            <div class="ad-field ad-field--wide">
                 <span>الحالة</span>
                 <div class="ad-chips" role="group" aria-label="الحالة">
                     <button type="button" class="ad-chip" aria-pressed="@(_status == "")" @onclick='() => SetStatus("")'>الكل<b>@N(_all)</b></button>
