@@ -1,0 +1,62 @@
+@inject SyncAdminService Api
+@inject DateService DateFmt
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <AdError Message="@_error" />
+        }
+        else if (_d is null)
+        {
+            <div class="ad-skel" style="height:260px"></div>
+        }
+        else
+        {
+            var e = _d.Entity;
+            <dl class="ad-facts" style="margin-block-end:1rem">
+                <div class="ad-fact"><dt>المحل</dt><dd>@(e.ShopName ?? $"محل #{e.ShopId}")</dd></div>
+                <div class="ad-fact"><dt>النوع</dt><dd>@AdminLabels.SyncEntity(e.EntityType)</dd></div>
+                <div class="ad-fact"><dt>الإصدار</dt><dd>@e.Version @(e.IsDeleted ? "· محذوف" : "")</dd></div>
+                <div class="ad-fact"><dt>أُنشئ</dt><dd>@DateFmt.FormatDateTime(e.CreatedAt)</dd></div>
+                <div class="ad-fact"><dt>آخر تعديل</dt><dd>@DateFmt.FormatDateTime(e.UpdatedAt)</dd></div>
+                <div class="ad-fact"><dt>معرّف السجل</dt><dd class="ad-mono">@e.EntityId</dd></div>
+            </dl>
+
+            @if (_d.Counters.Count > 0)
+            {
+                <div class="ad-stats">
+                    @foreach (var c in _d.Counters)
+                    {
+                        <div class="ad-stat"><div class="ad-stat__value">@c.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)</div><div class="ad-stat__label">@c.Field</div></div>
+                    }
+                </div>
+            }
+
+            @if (_d.PayloadWasRedacted)
+            {
+                <div class="ad-banner ad-banner--info" style="margin-block-end:.8rem"><FxIcon Path="@Icons.Material.Filled.Lock" /><div>الحقول السرّية مخفية بـ <b class="ad-mono">***</b>.</div></div>
+            }
+            <JsonView Json="@_d.Payload" Caption="المحتوى المخزّن على السيرفر" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int ShopId { get; set; }
+    [Parameter] public string EntityType { get; set; } = "";
+    [Parameter] public Guid EntityId { get; set; }
+
+    private AdminSyncEntityDetailDto? _d;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _d = await Api.GetEntityAsync(ShopId, EntityType, EntityId); }
+        catch (ApiException ex) { _error = ex.Message; }
+    }
+}

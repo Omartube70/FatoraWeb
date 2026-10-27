@@ -20,7 +20,7 @@
 }
 else if (_loadFailed)
 {
-    <MudAlert Severity="Severity.Error">تعذر تحميل سجل العمليات.</MudAlert>
+    <AdError Title="تعذر تحميل سجل العمليات:" Message="@_loadError" />
 }
 else if (_logs.Count == 0)
 {
@@ -92,6 +92,7 @@ else
     private List<LicenseDto> _licenses = new();
     private bool _loading = true;
     private bool _loadFailed;
+    private string? _loadError;
     private string _searchText = string.Empty;
 
     protected override async Task OnInitializedAsync()
@@ -107,9 +108,11 @@ else
             _clients = clientsTask.Result;
             _licenses = licensesTask.Result;
         }
-        catch (ApiException)
+        catch (ApiException ex)
         {
             _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
         }
         finally
         {
@@ -117,7 +120,7 @@ else
         }
     }
 
-    private string GetActionLabel(string action) => ActionLabels.TryGetValue(action, out var label) ? label : action;
+    private string GetActionLabel(string action) => AdminLabels.Action(action);
 
     private Color GetActionColor(string action) => action switch
     {

@@ -1,0 +1,120 @@
+@page "/admin/sync/storage"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+
+<PageTitle>حجم ونمو بيانات المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">الحجم والنمو</h1>
+            <p class="ad-sub">كم تأخذ كل جداول المزامنة من قاعدة البيانات، بأي سرعة تكبر، ومتى تقترب من حد الباقة. (الأرقام تتحدث كل ٥ دقائق على السيرفر.)</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    @if (Loading)
+    {
+        <div class="ad-kpis">@for (var i = 0; i < 5; i++) { <div class="ad-skel" style="height:124px"></div> }</div>
+        <div class="ad-skel" style="height:360px"></div>
+    }
+    else if (_d is not null && !_d.Available)
+    {
+        <div class="ad-banner"><FxIcon Path="@Icons.Material.Filled.Info" /><div><strong>الاستضافة لا تسمح بقراءة أحجام الجداول.</strong> @_d.Reason</div></div>
+    }
+    else if (_d is not null)
+    {
+        var pct = Math.Min(100, _d.DatabasePercentOfCap);
+        var tone = pct >= 85 ? "bad" : pct >= 60 ? "warn" : "ok";
+
+        <section class="ad-kpis">
+            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.Storage" Label="جداول المزامنة" Value="@N(_d.SyncMb, 1)" Unit="MB">
+                <Sub><span><b>@N(_d.SyncPercentOfCap, 1) ٪</b> من حد @N(_d.CapMb / 1024, 1) GB</span></Sub>
+            </AdKpi>
+            <AdKpi Index="1" Tone="sky" Icon="@Icons.Material.Filled.Dns" Label="ملف قاعدة البيانات" Value="@N(_d.DataFileMb, 1)" Unit="MB">
+                <Sub><span><b>@N(_d.DatabasePercentOfCap, 1) ٪</b> من الحد</span><span>باقي <b>@N(Math.Max(0, _d.CapMb - _d.DataFileMb), 0)</b> MB</span></Sub>
+            </AdKpi>
+            <AdKpi Index="2" Tone="amber" Icon="@Icons.Material.Filled.TrendingUp" Label="النمو المتوقع يومياً" Value="@N(_d.GrowthMbPerDay, 2)" Unit="MB / يوم">
+                <Sub><span>حسب آخر ٧ أيام</span></Sub>
+            </AdKpi>
+            <AdKpi Index="3" Tone="@(_d.DaysToCap is < 180 ? "rose" : "teal")" Icon="@Icons.Material.Filled.EventAvailable" Label="الوصول لحد الباقة"
+                   Value="@(_d.DaysToCap is { } d ? (d > 3650 ? "+10 سنين" : $"{N(d, 0)} يوم") : "لا يكبر")">
+                <Sub><span>@(_d.DaysToCap is { } dd && dd <= 3650 ? $"تقريباً {N(dd / 30, 1)} شهر" : "بهذا المعدل")</span></Sub>
+            </AdKpi>
+            <AdKpi Index="4" Tone="teal" Icon="@Icons.Material.Filled.Article" Label="ملف السجل (Log)" Value="@N(_d.LogFileMb, 1)" Unit="MB">
+                <Sub><span>باقي جداول القاعدة <b>@N(_d.OtherTablesMb, 1)</b> MB</span></Sub>
+            </AdKpi>
+        </section>
+
+        <section class="ad-card" style="--i:0">
+            <div class="ad-card__head">
+                <div>
+                    <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.PieChart" />استهلاك حد الباقة (@N(_d.CapMb / 1024, 1) GB)</div>
+                    <div class="ad-card__hint">حجم ملف قاعدة البيانات مقابل الحد. جداول المزامنة <b>@N(_d.SyncMb, 1) MB</b> منه، وباقي الجداول <b>@N(_d.OtherTablesMb, 1) MB</b>.</div>
+                </div>
+            </div>
+            <div class="ad-progress ad-progress--@tone" style="height:18px"><i style="width:@(pct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></i></div>
+            <div class="ad-card__foot">@N(_d.DatabasePercentOfCap, 1) ٪ مستخدم. الحجم الفعلي قد يزيد عن مجموع الجداول لأن الملف يحجز مساحة فارغة مسبقاً.</div>
+        </section>
+
+        <section class="ad-card" style="--i:1">
+            <div class="ad-card__head">
+                <div>
+                    <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.TableChart" />حجم كل جدول ونموه</div>
+                    <div class="ad-card__hint">«المضاف» = صفوف أُضيفت في آخر ٢٤ ساعة / ٧ أيام / ٣٠ يوماً. النمو المقدّر = مضاف ٧ أيام ÷ ٧ × متوسط حجم الصف. الجداول الصغيرة (المستخدمون، الأجهزة...) لا يُقاس نموها.</div>
+                </div>
+            </div>
+            <div class="ad-tablewrap">
+                <table class="ad-table">
+                    <thead>
+                        <tr><th>الجدول</th><th>الصفوف</th><th>الحجم</th><th>بيانات</th><th>فهارس</th><th>نصيبه</th><th>متوسط الصف</th><th>مضاف ٢٤س</th><th>٧ أيام</th><th>٣٠ يوماً</th><th>نمو مقدّر</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in _d.Tables)
+                        {
+                            <tr>
+                                <td class="ad-cell-main ad-ltr">@t.Table</td>
+                                <td class="ad-num">@N(t.Rows)</td>
+                                <td class="ad-num"><b>@N(t.ReservedMb, 2)</b> MB</td>
+                                <td class="ad-num">@N(t.DataMb, 2)</td>
+                                <td class="ad-num">@N(t.IndexMb, 2)</td>
+                                <td style="min-width:8rem">
+                                    <div class="ad-progress"><i style="width:@(Math.Max(1, t.SharePercent).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></div>
+                                    <div class="ad-cell-sub">@N(t.SharePercent, 1) ٪</div>
+                                </td>
+                                <td class="ad-num">@(t.Rows == 0 ? "—" : $"{N(t.BytesPerRow, 0)} بايت")</td>
+                                <td class="ad-num">@Added(t.Added24h)</td>
+                                <td class="ad-num">@Added(t.Added7d)</td>
+                                <td class="ad-num">@Added(t.Added30d)</td>
+                                <td class="ad-num">@(t.GrowthMbPerDay is { } g ? $"{N(g, 3)} MB/يوم" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="ad-card__foot">آخر قراءة @DateFmt.FormatDateTime(_d.GeneratedAt). كل فاتورة تأخذ تقريباً ١٠ KB عبر الجداول (التغييرات + الفواتير + الأصناف + حركة المخزون + سجل العمليات).</div>
+        </section>
+    }
+</div>
+
+@code {
+    private AdminSyncStorageDto? _d;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await ReloadAsync();
+    }
+
+    private Task ReloadAsync() => LoadAsync(() => Sync.GetStorageAsync(), d => _d = d);
+
+    private static string Added(long? n) => n is { } v ? "+" + v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "—";
+}

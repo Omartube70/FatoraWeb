@@ -1,0 +1,178 @@
+@page "/admin/sync/changes"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+@inject IDialogService DialogService
+
+<PageTitle>سجل تغييرات المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">سجل التغييرات</h1>
+            <p class="ad-sub">كل تغيير وصل للسيرفر من أي جهاز (الأحدث أولاً): ما الذي تغيّر، من أي جهاز، ومتى. اضغط «عرض» لقراءة محتوى التغيير.</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    <section class="ad-card" style="--i:0">
+        <div class="ad-filterbar">
+            <label class="ad-field"><span>المحل</span>
+                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
+                    <option value="">كل المحلات</option>
+                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
+                </select>
+            </label>
+            <label class="ad-field"><span>الجهاز</span>
+                <select class="ad-select" value="@_device" @onchange="e => OnFilter(v => _device = v, e)" disabled="@(_shop is null)">
+                    <option value="">@(_shop is null ? "اختر محلاً أولاً" : "كل الأجهزة")</option>
+                    @foreach (var d in _devices) { <option value="@d.DeviceId">@(d.DeviceType == "Mobile" ? "موبايل" : "ويندوز") — @(string.IsNullOrWhiteSpace(d.DeviceName) ? Short(d.DeviceId, 12) : d.DeviceName)</option> }
+                </select>
+            </label>
+            <label class="ad-field"><span>نوع السجل</span>
+                <select class="ad-select" value="@_type" @onchange="e => OnFilter(v => _type = v, e)">
+                    <option value="">كل الأنواع</option>
+                    @foreach (var t in AdminLabels.AllEntityTypes) { <option value="@t.Key">@t.Value (@t.Key)</option> }
+                </select>
+            </label>
+            <label class="ad-field"><span>العملية</span>
+                <select class="ad-select" value="@_op" @onchange="e => OnFilter(v => _op = v, e)">
+                    <option value="">الكل</option>
+                    <option value="Create">إضافة</option>
+                    <option value="Update">تعديل</option>
+                    <option value="Delete">حذف</option>
+                    <option value="Delta">تغيير رصيد</option>
+                </select>
+            </label>
+            <label class="ad-field"><span>من تاريخ</span><input class="ad-input" type="date" value="@_from" @onchange="e => OnFilter(v => _from = v, e)" /></label>
+            <label class="ad-field"><span>إلى تاريخ</span><input class="ad-input" type="date" value="@_to" @onchange="e => OnFilter(v => _to = v, e)" /></label>
+            <div class="ad-field"><span>&nbsp;</span><button type="button" class="ad-btn" @onclick="Clear">مسح الفلاتر</button></div>
+        </div>
+
+        @if (Loading)
+        {
+            <div class="ad-skel" style="height:420px"></div>
+        }
+        else if (_p is not null)
+        {
+            @if (_p.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.CompareArrows" />لا توجد تغييرات مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead>
+                            <tr><th>الوقت</th><th>المحل</th><th>الجهاز</th><th>السجل</th><th>العملية</th><th>النسخة</th><th>الاسم</th><th>الحجم</th><th>#</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in _p.Items)
+                            {
+                                <tr class="ad-row-click" @onclick="() => ShowAsync(c)">
+                                    <td class="ad-num" title="@DateFmt.FormatDateTimeSeconds(c.CreatedAt)">@DateFmt.FormatDateTimeSeconds(c.CreatedAt)</td>
+                                    <td>@ShopLabel(c.ShopId, c.ShopName)</td>
+                                    <td>
+                                        <div class="ad-cell-main">@(string.IsNullOrWhiteSpace(c.DeviceName) ? Short(c.DeviceId, 14) : c.DeviceName)</div>
+                                        <div class="ad-cell-sub">@AdminLabels.Platform(c.DeviceType ?? "")</div>
+                                    </td>
+                                    <td><span class="ad-cell-main">@AdminLabels.SyncEntity(c.EntityType)</span><div class="ad-cell-sub ad-mono">@SyncFormat.ShortId(c.EntityId)</div></td>
+                                    <td><span class="@SyncFormat.Pill(AdminLabels.SyncOperationTone(c.Operation))">@AdminLabels.SyncOperation(c.Operation)</span></td>
+                                    <td class="ad-num">@c.Version</td>
+                                    <td class="ad-wrap">@c.Label</td>
+                                    <td class="ad-num">@(c.PayloadChars == 0 ? "—" : $"{N(c.PayloadChars)} حرف")</td>
+                                    <td class="ad-num ad-ltr">@c.ChangeId</td>
+                                    <td><button type="button" class="ad-btn ad-btn--sm" @onclick="() => ShowAsync(c)" @onclick:stopPropagation="true">عرض</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <AdPager Page="_page" PageSize="_size" Count="_p.Items.Count" Total="_p.Total" TotalIsCapped="_p.TotalIsCapped" HasMore="_p.HasMore"
+                         OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "shop")] public int? ShopQuery { get; set; }
+
+    private AdminSyncPageDto<AdminSyncChangeDto>? _p;
+    private List<AdminSyncDeviceDto> _devices = new();
+    private int? _shop;
+    private string _device = "", _type = "", _op = "", _from = "", _to = "";
+    private int _page = 1;
+    private int _size = 50;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _shop = ShopQuery;
+        await LoadShopsAsync();
+        await LoadDevicesAsync();
+        await ReloadAsync();
+    }
+
+    private Task ReloadAsync() => LoadAsync(
+        () => Sync.GetChangesAsync(_shop, Blank(_device), Blank(_type), Blank(_op), DayStartUtc(_from), DayEndUtc(_to), _page, _size),
+        p => _p = p);
+
+    // the devices of the chosen shop, for the device filter (one call, only when a shop is chosen)
+    private async Task LoadDevicesAsync()
+    {
+        _devices = new();
+        if (_shop is null) return;
+
+        try { _devices = (await Sync.GetDevicesAsync(_shop, null, null, 1, 200)).Items; }
+        catch (ApiException ex) when (ex.StatusCode is 401 or 403) { HandleError(ex); }
+        catch (ApiException) { }
+    }
+
+    private static string? Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private async Task OnShop(ChangeEventArgs e)
+    {
+        _shop = ToInt(e.Value?.ToString());
+        _device = "";
+        _page = 1;
+        await LoadDevicesAsync();
+        await ReloadAsync();
+    }
+
+    private Task OnFilter(Action<string> set, ChangeEventArgs e)
+    {
+        set(e.Value?.ToString() ?? "");
+        _page = 1;
+        Debounce(ReloadAsync, 300);
+        return Task.CompletedTask;
+    }
+
+    private async Task Clear()
+    {
+        _shop = null; _device = ""; _type = ""; _op = ""; _from = ""; _to = ""; _page = 1;
+        _devices = new();
+        await ReloadAsync();
+    }
+
+    private Task GoToPage(int page) { _page = Math.Max(1, page); return ReloadAsync(); }
+
+    private Task SetSize(int size) { _size = size; _page = 1; return ReloadAsync(); }
+
+    private async Task ShowAsync(AdminSyncChangeDto c)
+    {
+        var parameters = new DialogParameters<ChangeDialog> { { x => x.ChangeId, c.ChangeId } };
+        await DialogService.ShowAsync<ChangeDialog>($"{AdminLabels.SyncEntity(c.EntityType)} — {AdminLabels.SyncOperation(c.Operation)} #{c.ChangeId}", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true });
+    }
+}

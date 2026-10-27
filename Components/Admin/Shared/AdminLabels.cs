@@ -84,6 +84,121 @@ public static class AdminLabels
         _ => kind
     };
 
+    // ─── sync ───────────────────────────────────────────────────────────────
+
+    private static readonly Dictionary<string, string> EntityTypes = new()
+    {
+        ["Product"] = "منتج", ["Category"] = "تصنيف", ["Customer"] = "عميل", ["User"] = "مستخدم", ["Invoice"] = "فاتورة بيع",
+        ["StockMovement"] = "حركة مخزون", ["Unit"] = "وحدة", ["PriceLevel"] = "مستوى سعر", ["Location"] = "موقع / مخزن", ["OrderType"] = "نوع طلب",
+        ["Supplier"] = "مورد", ["ProductSupplier"] = "مورد منتج", ["SupplierTransaction"] = "حركة مورد", ["Employee"] = "موظف",
+        ["EmployeeAdvance"] = "سلفة موظف", ["Attendance"] = "حضور", ["DeliveryDriver"] = "مندوب توصيل", ["DeliveryOrder"] = "طلب توصيل",
+        ["TakeAwayOrder"] = "طلب سفري", ["RestaurantTable"] = "طاولة", ["DineInOrder"] = "طلب صالة", ["DineInOrderItem"] = "صنف طلب صالة",
+        ["Promotion"] = "عرض", ["PromotionItem"] = "صنف عرض", ["PromotionUsage"] = "استخدام عرض", ["Recipe"] = "وصفة", ["RecipeItem"] = "مكوّن وصفة",
+        ["ProductBarcode"] = "باركود منتج", ["PurchaseInvoice"] = "فاتورة شراء", ["PurchaseInvoiceItem"] = "صنف فاتورة شراء", ["Expense"] = "مصروف",
+        ["Installment"] = "قسط", ["InstallmentPayment"] = "دفعة قسط", ["EWalletAccount"] = "حساب محفظة", ["EWalletTransaction"] = "حركة محفظة",
+        ["EWalletLoan"] = "سلفة محفظة", ["EWalletLoanPayment"] = "سداد سلفة محفظة", ["MaintenanceContract"] = "عقد صيانة",
+        ["MaintenancePayment"] = "دفعة صيانة", ["SalesReturn"] = "مرتجع", ["Shift"] = "وردية", ["ShiftCashMovement"] = "حركة نقدية بالوردية",
+        ["StockTransfer"] = "تحويل مخزون", ["StockTransferItem"] = "صنف تحويل", ["StockCount"] = "جرد", ["StockCountItem"] = "صنف جرد",
+    };
+
+    /// <summary>Every record type the server accepts, for the filter lists (value, Arabic label).</summary>
+    public static IEnumerable<KeyValuePair<string, string>> AllEntityTypes => EntityTypes;
+
+    public static string SyncEntity(string type) => EntityTypes.TryGetValue(type, out var label) ? label : type;
+
+    public static string SyncOperation(string operation) => operation switch
+    {
+        "Create" => "إضافة",
+        "Update" => "تعديل",
+        "Delete" => "حذف",
+        "Delta" => "تغيير رصيد",
+        _ => operation
+    };
+
+    public static string SyncOperationTone(string operation) => operation switch
+    {
+        "Create" => "ok",
+        "Delete" => "bad",
+        "Delta" => "info",
+        _ => "brand"
+    };
+
+    public static string SyncResult(string result) => result switch
+    {
+        "Success" => "نجحت",
+        "AlreadyProcessed" => "سبق تنفيذها",
+        "Conflict" => "تعارض",
+        "Failed" => "فشلت",
+        "Processing" => "قيد التنفيذ",
+        "Problems" => "المشاكل فقط",
+        _ => result
+    };
+
+    public static string SyncResultTone(string result) => result switch
+    {
+        "Success" => "ok",
+        "AlreadyProcessed" => "info",
+        "Conflict" => "warn",
+        "Failed" => "bad",
+        _ => ""
+    };
+
+    public static string ConflictStatus(string status) => status switch
+    {
+        "Pending" => "معلّق",
+        "Resolved" => "تم الحل",
+        "Rejected" => "مرفوض",
+        _ => status
+    };
+
+    public static string ConflictStatusTone(string status) => status switch
+    {
+        "Pending" => "warn",
+        "Resolved" => "ok",
+        "Rejected" => "bad",
+        _ => ""
+    };
+
+    public static string Resolution(string? resolution) => resolution switch
+    {
+        "UseClient" => "اعتُمدت نسخة الجهاز",
+        "KeepServer" => "بقيت نسخة السيرفر",
+        "Reject" => "رُفضت نسخة الجهاز",
+        null or "" => "—",
+        _ => resolution
+    };
+
+    public static string PaymentMethod(string? method) => method switch
+    {
+        null or "" => "غير محدد",
+        "Cash" => "نقدي",
+        "Card" => "بطاقة",
+        "Credit" => "آجل",
+        "Wallet" or "EWallet" => "محفظة",
+        _ => method
+    };
+
+    public static string MovementType(string type) => type switch
+    {
+        "Sale" => "بيع",
+        "Purchase" => "شراء",
+        "Opening" => "رصيد افتتاحي",
+        "Adjustment" => "تسوية",
+        "Return" => "مرتجع",
+        "Transfer" => "تحويل",
+        "Count" => "جرد",
+        _ => type
+    };
+
+    /// <summary>The explanation for a reason the server gives why the legacy hash cannot be switched off yet.</summary>
+    public static string LegacyBlocker(string code) => code switch
+    {
+        "users_without_syncKey" => "فيه مستخدمين لسه ما سجّلوش مفتاح المزامنة",
+        "recent_legacy_sign_in" => "فيه دخول بالهاش القديم خلال آخر ١٤ يوم",
+        "no_sign_ins" => "ما فيش أي دخول مسجل في الفترة",
+        _ => code
+    };
+
     /// <summary>How recently a copy was used, for the colour of its dot: live | day | week | old | never.</summary>
     public static string Freshness(DateTime? lastActivityUtc, bool isOnline)
     {

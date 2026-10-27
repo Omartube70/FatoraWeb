@@ -23,7 +23,7 @@
 }
 else if (_loadFailed)
 {
-    <MudAlert Severity="Severity.Error">تعذر تحميل قائمة التراخيص.</MudAlert>
+    <AdError Title="تعذر تحميل قائمة التراخيص:" Message="@_loadError" OnRetry="LoadAsync" />
 }
 else if (_licenses.Count == 0)
 {
@@ -81,6 +81,7 @@ else
     private List<PlanDto> _plans = new();
     private bool _loading = true;
     private bool _loadFailed;
+    private string? _loadError;
     private string _searchText = string.Empty;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
@@ -100,9 +101,11 @@ else
             _plans = plansTask.Result;
             _loadFailed = false;
         }
-        catch (ApiException)
+        catch (ApiException ex)
         {
             _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
         }
         finally
         {

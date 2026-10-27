@@ -1,0 +1,21 @@
+@* The real reason a load failed (status code, "too many requests"), instead of a generic "could not load". *@
+@if (!string.IsNullOrWhiteSpace(Message))
+{
+    <div class="ad-banner ad-banner--bad" role="alert">
+        <FxIcon Path="@Icons.Material.Filled.ErrorOutline" />
+        <div><strong>@Title</strong> @Message</div>
+        @if (OnRetry.HasDelegate)
+        {
+            <button type="button" class="ad-btn" @onclick="OnRetry">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                إعادة المحاولة
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string Title { get; set; } = "تعذر التحميل:";
+    [Parameter] public EventCallback OnRetry { get; set; }
+}

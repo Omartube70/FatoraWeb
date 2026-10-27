@@ -1,0 +1,142 @@
+@page "/admin/sync/errors"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+
+<PageTitle>مشاكل المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">المشاكل</h1>
+            <p class="ad-sub">آخر ما حدث بشكل غير طبيعي في المزامنة: تعارضات، رفعات فيها عمليات فشلت، أجهزة أُوقفت، وأخطاء السيرفر.</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    @if (Loading)
+    {
+        <div class="ad-skel" style="height:420px"></div>
+    }
+    else if (_d is not null)
+    {
+        <div class="ad-grid">
+            <section class="ad-card ad-span-8" style="--i:0">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.ErrorOutline" />آخر أحداث المزامنة التي فيها مشكلة</div>
+                        <div class="ad-card__hint">من سجل العمليات: تعارض، رفع فيه عمليات فشلت (Failed)، جهاز أُوقف من الإدارة.</div>
+                    </div>
+                </div>
+                @if (_d.Events.Count == 0)
+                {
+                    <div class="ad-empty">لا توجد مشاكل مسجلة 🎉</div>
+                }
+                else
+                {
+                    <div class="ad-tablewrap ad-tablewrap--tall">
+                        <table class="ad-table">
+                            <thead><tr><th>الوقت</th><th>الحدث</th><th>المحل</th><th>التفاصيل</th></tr></thead>
+                            <tbody>
+                                @foreach (var e in _d.Events)
+                                {
+                                    <tr>
+                                        <td class="ad-num" title="@DateFmt.FormatDateTimeSeconds(e.CreatedAt)">@DateFmt.FormatDateTime(e.CreatedAt)<div class="ad-cell-sub">@DateFmt.FormatRelative(e.CreatedAt)</div></td>
+                                        <td><span class="ad-pill ad-pill--@(e.Action == "SyncConflict" ? "warn" : e.Action == "SyncDeviceDisabled" ? "bad" : "info")">@AdminLabels.Action(e.Action)</span></td>
+                                        <td>@(e.ShopId is int id ? ShopLabel(id, e.ShopName) : "—")</td>
+                                        <td class="ad-wrap">@e.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <section class="ad-card ad-span-4" style="--i:1">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Dns" />أخطاء السيرفر (5xx) على المزامنة</div>
+                        <div class="ad-card__hint">آخر ١٤ يوماً.</div>
+                    </div>
+                </div>
+                <AdBars Columns="_bars" Series="@(new[] { "أخطاء" })" SeriesColors="@(new[] { 4 })" Height="140" LabelEvery="2" AriaLabel="أخطاء السيرفر اليومية" />
+                <dl class="ad-facts" style="margin-block-start:.8rem">
+                    <div class="ad-fact"><dt>الإجمالي (١٤ يوماً)</dt><dd>@N(_d.ServerErrorsDaily.Sum(x => x.Invoices))</dd></div>
+                    <div class="ad-fact">
+                        <dt>تعارضات معلّقة</dt>
+                        <dd>@N(_d.PendingConflicts)</dd>
+                    </div>
+                </dl>
+                <div class="ad-card__foot">
+                    <a class="ad-link" href="/admin/sync/conflicts?status=Pending">فتح التعارضات المعلّقة ←</a>
+                </div>
+            </section>
+
+            <section class="ad-card ad-span-12" style="--i:2">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.FactCheck" />آخر عمليات لم تنجح</div>
+                        <div class="ad-card__hint">من جدول العمليات: النتيجة ليست «نجحت» ولا «سبق تنفيذها» (غالباً تعارض).</div>
+                    </div>
+                    <a class="ad-link" href="/admin/sync/operations?result=Problems">كل العمليات ←</a>
+                </div>
+                @if (_d.Operations.Count == 0)
+                {
+                    <div class="ad-empty">كل العمليات المسجلة نجحت.</div>
+                }
+                else
+                {
+                    <div class="ad-tablewrap">
+                        <table class="ad-table">
+                            <thead><tr><th>الوقت</th><th>المحل</th><th>الجهاز</th><th>السجل</th><th>العملية</th><th>النتيجة</th><th>الرسالة</th></tr></thead>
+                            <tbody>
+                                @foreach (var o in _d.Operations)
+                                {
+                                    <tr>
+                                        <td class="ad-num">@DateFmt.FormatDateTimeSeconds(o.ProcessedAt)</td>
+                                        <td>@ShopLabel(o.ShopId, o.ShopName)</td>
+                                        <td>@(string.IsNullOrWhiteSpace(o.DeviceName) ? Short(o.DeviceId, 14) : o.DeviceName)</td>
+                                        <td>@AdminLabels.SyncEntity(o.EntityType)</td>
+                                        <td>@AdminLabels.SyncOperation(o.Operation)</td>
+                                        <td><span class="@SyncFormat.Pill(AdminLabels.SyncResultTone(o.Result))">@AdminLabels.SyncResult(o.Result)</span></td>
+                                        <td class="ad-wrap">@(o.Message ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private AdminSyncErrorsDto? _d;
+    private List<AdBars.Column> _bars = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var tz = await GetTzOffsetAsync();
+        await LoadAsync(() => Sync.GetErrorsAsync(tz), d =>
+        {
+            _d = d;
+            _bars = d.ServerErrorsDaily.Select(x => new AdBars.Column(
+                DateFmt.FormatDay(x.Date), $"{DateFmt.FormatDay(x.Date)}\n{N(x.Invoices)} خطأ", new double[] { x.Invoices }, x.Date == d.ServerErrorsDaily[^1].Date)).ToList();
+        });
+    }
+}

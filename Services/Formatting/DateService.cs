@@ -41,6 +41,18 @@ public class DateService
 
     public string FormatTime(DateTime value) => ToLocal(value).ToString("HH:mm");
 
+    /// <summary>Date and time down to the second (the change feed is read second by second).</summary>
+    public string FormatDateTimeSeconds(DateTime value) => ToLocal(value).ToString("yyyy/MM/dd HH:mm:ss");
+
+    public string FormatDateTimeSeconds(DateTime? value) => value.HasValue ? FormatDateTimeSeconds(value.Value) : "—";
+
+    /// <summary>The start of a calendar day on the admin's clock, as a UTC instant (for a date filter).</summary>
+    public DateTime StartOfLocalDayUtc(DateTime localDay)
+    {
+        var minutes = _tzOffsetMinutes ?? (int)TimeZoneInfo.Local.GetUtcOffset(localDay).TotalMinutes;
+        return DateTime.SpecifyKind(localDay.Date.AddMinutes(-minutes), DateTimeKind.Utc);
+    }
+
     public string FormatDate(DateTime? value) => value.HasValue ? FormatDate(value.Value) : "—";
 
     public string FormatDateTime(DateTime? value) => value.HasValue ? FormatDateTime(value.Value) : "—";

@@ -1,0 +1,26 @@
+@* The strip of sync sub-pages at the top of every sync page. *@
+<nav class="ad-subnav" aria-label="أقسام المزامنة">
+    @foreach (var item in Items)
+    {
+        <NavLink class="ad-subnav__link" href="@item.Href" Match="@(item.Href == "/admin/sync" ? NavLinkMatch.All : NavLinkMatch.Prefix)">@item.Label</NavLink>
+    }
+</nav>
+
+@code {
+    private sealed record Item(string Href, string Label);
+
+    private static readonly Item[] Items =
+    {
+        new("/admin/sync", "نظرة عامة"),
+        new("/admin/sync/devices", "الأجهزة"),
+        new("/admin/sync/changes", "سجل التغييرات"),
+        new("/admin/sync/conflicts", "التعارضات"),
+        new("/admin/sync/operations", "العمليات"),
+        new("/admin/sync/invoices", "الفواتير"),
+        new("/admin/sync/stock", "المخزون"),
+        new("/admin/sync/data", "السجلات والمستخدمون"),
+        new("/admin/sync/signins", "طرق تسجيل الدخول"),
+        new("/admin/sync/storage", "الحجم والنمو"),
+        new("/admin/sync/errors", "المشاكل"),
+    };
+}

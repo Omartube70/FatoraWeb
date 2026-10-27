@@ -83,6 +83,11 @@ builder.Services.AddHttpClient<InsightsService>(client =>
     client.BaseAddress = new Uri(apiBaseUrl);
 });
 
+builder.Services.AddHttpClient<SyncAdminService>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
+
 // GitHub releases (the public site's desktop download links follow the newest release)
 builder.Services.AddHttpClient(nameof(DesktopReleaseService), client =>
 {
@@ -94,6 +99,7 @@ builder.Services.AddHttpClient(nameof(DesktopReleaseService), client =>
 builder.Services.AddSingleton<DesktopReleaseService>();
 
 builder.Services.AddScoped<CurrentAdminService>();
+builder.Services.AddScoped<ShopDirectory>();
 builder.Services.AddSingleton<CurrencyService>();
 builder.Services.AddScoped<DateService>();
 

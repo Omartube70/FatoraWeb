@@ -1,0 +1,77 @@
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject IJSRuntime Js
+
+@* A JSON payload, indented and tinted; fields the server hid show as *** in red. *@
+<div>
+    <div class="ad-tools" style="margin-block-end:.4rem;justify-content:space-between">
+        <span class="ad-cell-sub">@Caption</span>
+        <button type="button" class="ad-btn ad-btn--sm" @onclick="CopyAsync">
+            <FxIcon Path="@Icons.Material.Filled.ContentCopy" />
+            @(_copied ? "تم النسخ" : "نسخ")
+        </button>
+    </div>
+    @if (Json is null)
+    {
+        <div class="ad-empty">لا توجد بيانات (السجل محذوف أو بلا محتوى)</div>
+    }
+    else
+    {
+        <pre class="ad-json">@((MarkupString)Html)</pre>
+    }
+</div>
+
+@code {
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private static readonly Regex KeyLine = new(@"^(\s*)(""(?:[^""\\]|\\.)*"")(\s*:\s*)(.*)$", RegexOptions.Compiled);
+
+    [Parameter] public JsonElement? Json { get; set; }
+    [Parameter] public string? Caption { get; set; }
+
+    private bool _copied;
+
+    private string Text => Json is null ? "" : JsonSerializer.Serialize(Json.Value, Indented);
+
+    private string Html => string.Join("\n", Text.Split('\n').Select(Line));
+
+    private static string Line(string raw)
+    {
+        var line = raw.TrimEnd('\r');
+        var m = KeyLine.Match(line);
+        if (m.Success)
+            return Enc(m.Groups[1].Value) + $"<span class=\"k\">{Enc(m.Groups[2].Value)}</span>" + Enc(m.Groups[3].Value) + Value(m.Groups[4].Value);
+
+        return Value(line);
+    }
+
+    private static string Value(string text)
+    {
+        var trimmed = text.Trim();
+        var lead = text[..(text.Length - text.TrimStart().Length)];
+        var core = trimmed.TrimEnd(',');
+        var tail = trimmed[core.Length..];
+
+        string cls = core switch
+        {
+            "\"***\"" => "h",
+            _ when core.StartsWith('"') => "s",
+            "true" or "false" or "null" => "n",
+            _ when core.Length > 0 && (char.IsDigit(core[0]) || core[0] == '-') => "n",
+            _ => ""
+        };
+
+        return cls.Length == 0 ? Enc(text) : Enc(lead) + $"<span class=\"{cls}\">{Enc(core)}</span>" + Enc(tail);
+    }
+
+    private static string Enc(string s) => System.Net.WebUtility.HtmlEncode(s);
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", "/admin.js");
+            _copied = await module.InvokeAsync<bool>("copyText", Text);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException) { }
+    }
+}

@@ -1,0 +1,80 @@
+@inject SyncAdminService Api
+@inject DateService DateFmt
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <AdError Message="@_error" />
+        }
+        else if (_d is null)
+        {
+            <div class="ad-skel" style="height:300px"></div>
+        }
+        else
+        {
+            var i = _d.Invoice;
+            <div class="ad-stats">
+                <div class="ad-stat"><div class="ad-stat__value">@Money(i.TotalAmount ?? 0)</div><div class="ad-stat__label">الإجمالي</div></div>
+                <div class="ad-stat"><div class="ad-stat__value">@Money(i.DiscountAmount ?? 0)</div><div class="ad-stat__label">الخصم</div></div>
+                <div class="ad-stat"><div class="ad-stat__value">@_d.Items.Count</div><div class="ad-stat__label">عدد الأصناف</div></div>
+                <div class="ad-stat"><div class="ad-stat__value">@AdminLabels.PaymentMethod(i.PaymentMethod)</div><div class="ad-stat__label">طريقة الدفع</div></div>
+            </div>
+
+            <dl class="ad-facts" style="margin-block-end:1rem">
+                <div class="ad-fact"><dt>المحل</dt><dd>@(i.ShopName ?? $"محل #{i.ShopId}")</dd></div>
+                <div class="ad-fact"><dt>تاريخ الفاتورة</dt><dd>@DateFmt.FormatDateTime(i.InvoiceDate)</dd></div>
+                <div class="ad-fact"><dt>وصلت السيرفر</dt><dd>@DateFmt.FormatDateTimeSeconds(i.CreatedAt)</dd></div>
+                <div class="ad-fact"><dt>الجهاز</dt><dd>@(string.IsNullOrWhiteSpace(i.DeviceName) ? i.DeviceId : i.DeviceName) <span class="ad-cell-sub">@AdminLabels.Platform(i.DeviceType ?? "")</span></dd></div>
+                <div class="ad-fact"><dt>الكاشير</dt><dd>@(i.UserName ?? "—")</dd></div>
+                <div class="ad-fact"><dt>العميل</dt><dd>@(i.CustomerName ?? "—")</dd></div>
+                <div class="ad-fact"><dt>الموقع / المخزن</dt><dd>@(i.LocationName ?? "—")</dd></div>
+            </dl>
+
+            <div class="ad-tablewrap">
+                <table class="ad-table">
+                    <thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in _d.Items)
+                        {
+                            <tr>
+                                <td class="ad-num">@l.LineNumber</td>
+                                <td class="ad-cell-main">@(l.ProductName ?? "(منتج غير معروف)")</td>
+                                <td>@(l.UnitName ?? "—")</td>
+                                <td class="ad-num">@Qty(l.Quantity)@(l.ConversionFactor != 1 ? $" × {Qty(l.ConversionFactor)}" : "")</td>
+                                <td class="ad-num">@(l.Price is { } p ? Money(p) : "—")</td>
+                                <td class="ad-num">@(l.TotalAmount is { } t ? Money(t) : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <details style="margin-block-start:1rem">
+                <summary class="ad-link" style="cursor:pointer">المحتوى الخام للفاتورة (JSON)</summary>
+                <div style="margin-block-start:.6rem"><JsonView Json="@_d.Payload" /></div>
+            </details>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int ShopId { get; set; }
+    [Parameter] public Guid InvoiceId { get; set; }
+
+    private AdminSyncInvoiceDetailDto? _d;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _d = await Api.GetInvoiceAsync(ShopId, InvoiceId); }
+        catch (ApiException ex) { _error = ex.Message; }
+    }
+
+    private static string Money(decimal v) => v == Math.Floor(v) ? v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : v.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Qty(decimal v) => v.ToString("#,##0.###", System.Globalization.CultureInfo.InvariantCulture);
+}

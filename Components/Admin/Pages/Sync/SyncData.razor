@@ -1,0 +1,246 @@
+@page "/admin/sync/data"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+@inject IDialogService DialogService
+
+<PageTitle>سجلات ومستخدمو المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">السجلات والمستخدمون</h1>
+            <p class="ad-sub">المنتجات والعملاء والتصنيفات وباقي السجلات المخزنة على السيرفر، ومستخدمو كل محل (بدون أي كلمات مرور — فقط هل لديه مفتاح مزامنة)، وأرصدة العدّادات.</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    <section class="ad-card" style="--i:0">
+        <div class="ad-card__head" style="margin-block-end:.8rem">
+            <div class="ad-tabs" role="group" aria-label="القسم">
+                <button type="button" class="ad-tab" aria-pressed="@(_tab == "records")" @onclick='() => SwitchTab("records")'>السجلات</button>
+                <button type="button" class="ad-tab" aria-pressed="@(_tab == "users")" @onclick='() => SwitchTab("users")'>مستخدمو المحلات</button>
+                <button type="button" class="ad-tab" aria-pressed="@(_tab == "counters")" @onclick='() => SwitchTab("counters")'>الأرصدة (العدّادات)</button>
+            </div>
+        </div>
+
+        <div class="ad-filterbar">
+            <label class="ad-field"><span>المحل</span>
+                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
+                    <option value="">كل المحلات</option>
+                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
+                </select>
+            </label>
+            @if (_tab != "users")
+            {
+                <label class="ad-field"><span>نوع السجل</span>
+                    <select class="ad-select" value="@_type" @onchange="OnType">
+                        <option value="">كل الأنواع</option>
+                        @foreach (var t in AdminLabels.AllEntityTypes) { <option value="@t.Key">@t.Value (@t.Key)</option> }
+                    </select>
+                </label>
+                <label class="ad-field" style="grid-column: span 2"><span>بحث بالاسم</span>
+                    <div class="ad-search"><FxIcon Path="@Icons.Material.Filled.Search" /><input type="search" placeholder="الاسم..." value="@_search" @oninput="OnSearch" /></div>
+                </label>
+            }
+            @if (_tab == "records")
+            {
+                <label class="ad-field"><span>المحذوف</span>
+                    <select class="ad-select" value="@(_deleted ? "yes" : "")" @onchange="OnDeleted">
+                        <option value="">إخفاء المحذوف</option>
+                        <option value="yes">إظهار المحذوف</option>
+                    </select>
+                </label>
+            }
+        </div>
+
+        @if (_tab == "records")
+        {
+            @if (_summary is not null && _summary.Count > 0)
+            {
+                <div class="ad-chips" style="margin-block-end:1rem" role="group" aria-label="أنواع السجلات">
+                    <button type="button" class="ad-chip" aria-pressed="@(_type == "")" @onclick='() => SetType("")'>الكل<b>@N(SummaryTotal(""))</b></button>
+                    @foreach (var t in SummaryTypes())
+                    {
+                        var type = t;
+                        <button type="button" class="ad-chip" aria-pressed="@(_type == type)" @onclick="() => SetType(type)">@AdminLabels.SyncEntity(type)<b>@N(SummaryTotal(type))</b></button>
+                    }
+                </div>
+            }
+        }
+
+        @if (Loading)
+        {
+            <div class="ad-skel" style="height:420px"></div>
+        }
+        else if (_tab == "records" && _records is not null)
+        {
+            @if (_records.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.Inventory2" />لا توجد سجلات مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead><tr><th>المحل</th><th>النوع</th><th>الاسم</th><th>الإصدار</th><th>آخر تعديل</th><th>آخر جهاز كتب</th><th>الحجم</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in _records.Items)
+                            {
+                                <tr class="ad-row-click" @onclick="() => ShowRecord(r)">
+                                    <td>@ShopLabel(r.ShopId, r.ShopName)</td>
+                                    <td>@AdminLabels.SyncEntity(r.EntityType)<div class="ad-cell-sub ad-mono">@SyncFormat.ShortId(r.EntityId)</div></td>
+                                    <td class="ad-wrap"><span class="ad-cell-main">@(r.Label ?? "—")</span>@(r.IsDeleted ? " (محذوف)" : "")</td>
+                                    <td class="ad-num">@r.Version</td>
+                                    <td>@DateFmt.FormatDateTime(r.UpdatedAt)<div class="ad-cell-sub">@DateFmt.FormatRelative(r.UpdatedAt)</div></td>
+                                    <td class="ad-mono">@Short(r.UpdatedByDevice, 22)</td>
+                                    <td class="ad-num">@N(r.PayloadChars)</td>
+                                    <td><button type="button" class="ad-btn ad-btn--sm" @onclick="() => ShowRecord(r)" @onclick:stopPropagation="true">عرض</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <AdPager Page="_page" PageSize="_size" Count="_records.Items.Count" Total="_records.Total" TotalIsCapped="_records.TotalIsCapped" HasMore="_records.HasMore" OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+        else if (_tab == "users" && _users is not null)
+        {
+            @if (_users.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.People" />لا يوجد مستخدمون على السيرفر بعد.</div>
+            }
+            else
+            {
+                <div class="ad-banner ad-banner--info" style="margin-block-end:1rem">
+                    <FxIcon Path="@Icons.Material.Filled.Lock" />
+                    <div>لا تُعرض كلمات المرور ولا أي هاش ولا مفتاح المزامنة. «مفتاح مزامنة» و«هاش قديم» تعني فقط أن السيرفر يحتفظ بالتحقق من هذا النوع (نعم/لا).</div>
+                </div>
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead><tr><th>المحل</th><th>المستخدم</th><th>الصلاحيات</th><th>الحالة</th><th>مفتاح مزامنة</th><th>هاش قديم</th><th>آخر تعديل</th></tr></thead>
+                        <tbody>
+                            @foreach (var u in _users.Items)
+                            {
+                                <tr>
+                                    <td>@ShopLabel(u.ShopId, u.ShopName)</td>
+                                    <td class="ad-cell-main">@u.Username</td>
+                                    <td>@(u.HasAllPermissions ? "كل الصلاحيات" : $"{N(u.Permissions)} (رقم الصلاحيات)")</td>
+                                    <td>@if (u.IsActive) { <span class="ad-pill ad-pill--ok">نشط</span> } else { <span class="ad-pill ad-pill--bad">محذوف</span> }</td>
+                                    <td>@if (u.HasSyncKey) { <span class="ad-pill ad-pill--ok">نعم</span> } else { <span class="ad-pill ad-pill--warn">لا</span> }</td>
+                                    <td>@if (u.HasLegacyHash) { <span class="ad-pill ad-pill--info">نعم</span> } else { <span class="ad-pill">لا</span> }</td>
+                                    <td>@DateFmt.FormatDateTime(u.UpdatedAt)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <AdPager Page="_page" PageSize="_size" Count="_users.Items.Count" Total="_users.Total" TotalIsCapped="_users.TotalIsCapped" HasMore="_users.HasMore" OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+        else if (_tab == "counters" && _counters is not null)
+        {
+            @if (_counters.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.Calculate" />لا توجد أرصدة مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead><tr><th>المحل</th><th>السجل</th><th>الاسم</th><th>الحقل</th><th>القيمة الحالية</th><th>آخر تغيير</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in _counters.Items)
+                            {
+                                <tr>
+                                    <td>@ShopLabel(c.ShopId, c.ShopName)</td>
+                                    <td>@AdminLabels.SyncEntity(c.EntityType)<div class="ad-cell-sub ad-mono">@SyncFormat.ShortId(c.EntityId)</div></td>
+                                    <td class="ad-cell-main">@(c.Label ?? "—")@(c.EntityDeleted ? " (محذوف)" : "")</td>
+                                    <td class="ad-mono">@c.Field</td>
+                                    <td class="ad-num"><b style="@(c.Value < 0 ? "color:var(--c-rose)" : "")">@N(c.Value)</b></td>
+                                    <td>@DateFmt.FormatDateTime(c.UpdatedAt)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <AdPager Page="_page" PageSize="_size" Count="_counters.Items.Count" Total="_counters.Total" TotalIsCapped="_counters.TotalIsCapped" HasMore="_counters.HasMore" OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "shop")] public int? ShopQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
+
+    private List<AdminSyncEntitySummaryDto>? _summary;
+    private AdminSyncPageDto<AdminSyncEntityDto>? _records;
+    private AdminSyncPageDto<AdminSyncUserDto>? _users;
+    private AdminSyncPageDto<AdminSyncCounterDto>? _counters;
+
+    private string _tab = "records";
+    private int? _shop;
+    private string _type = "", _search = "";
+    private bool _deleted;
+    private int _page = 1;
+    private int _size = 50;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _shop = ShopQuery;
+        _tab = TabQuery is "users" or "counters" ? TabQuery : "records";
+        await LoadShopsAsync();
+        await ReloadAsync();
+    }
+
+    private Task ReloadAsync()
+    {
+        var search = string.IsNullOrWhiteSpace(_search) ? null : _search;
+        var type = string.IsNullOrEmpty(_type) ? null : _type;
+
+        return _tab switch
+        {
+            // the type counts and the list in two calls
+            "records" => LoadAsync(async () =>
+            {
+                var summary = Sync.GetEntitySummaryAsync(_shop);
+                var list = Sync.GetEntitiesAsync(_shop, type, search, _deleted, _page, _size);
+                await Task.WhenAll(summary, list);
+                return (summary.Result, list.Result);
+            }, r => { _summary = r.Item1; _records = r.Item2; }),
+            "users" => LoadAsync(() => Sync.GetUsersAsync(_shop, _page, _size), u => _users = u),
+            _ => LoadAsync(() => Sync.GetCountersAsync(_shop, type, search, _page, _size), c => _counters = c)
+        };
+    }
+
+    private IEnumerable<string> SummaryTypes() => _summary!.Select(s => s.EntityType).Distinct().OrderByDescending(SummaryTotal);
+
+    private long SummaryTotal(string type) => _summary!.Where(s => type == "" || s.EntityType == type).Sum(s => s.Total - s.Deleted);
+
+    private Task SwitchTab(string tab) { _tab = tab; _page = 1; return ReloadAsync(); }
+    private Task OnShop(ChangeEventArgs e) { _shop = ToInt(e.Value?.ToString()); _page = 1; return ReloadAsync(); }
+    private Task OnType(ChangeEventArgs e) { _type = e.Value?.ToString() ?? ""; _page = 1; return ReloadAsync(); }
+    private Task SetType(string type) { _type = type; _page = 1; return ReloadAsync(); }
+    private Task OnDeleted(ChangeEventArgs e) { _deleted = e.Value?.ToString() == "yes"; _page = 1; return ReloadAsync(); }
+    private void OnSearch(ChangeEventArgs e) { _search = e.Value?.ToString() ?? ""; _page = 1; Debounce(ReloadAsync); }
+    private Task GoToPage(int page) { _page = Math.Max(1, page); return ReloadAsync(); }
+    private Task SetSize(int size) { _size = size; _page = 1; return ReloadAsync(); }
+
+    private async Task ShowRecord(AdminSyncEntityDto r)
+    {
+        var parameters = new DialogParameters<EntityDialog> { { x => x.ShopId, r.ShopId }, { x => x.EntityType, r.EntityType }, { x => x.EntityId, r.EntityId } };
+        await DialogService.ShowAsync<EntityDialog>($"{AdminLabels.SyncEntity(r.EntityType)} — {r.Label ?? SyncFormat.ShortId(r.EntityId)}", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true });
+    }
+}

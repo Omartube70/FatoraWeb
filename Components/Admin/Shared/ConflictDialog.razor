@@ -1,0 +1,111 @@
+@using System.Text.Json
+@inject SyncAdminService Api
+@inject DateService DateFmt
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <AdError Message="@_error" />
+        }
+        else if (_d is null)
+        {
+            <div class="ad-skel" style="height:300px"></div>
+        }
+        else
+        {
+            var c = _d.Conflict;
+            <dl class="ad-facts" style="margin-block-end:1rem">
+                <div class="ad-fact"><dt>المحل</dt><dd>@(c.ShopName ?? $"محل #{c.ShopId}")</dd></div>
+                <div class="ad-fact"><dt>السجل</dt><dd>@AdminLabels.SyncEntity(c.EntityType) · @AdminLabels.SyncOperation(c.Operation)</dd></div>
+                <div class="ad-fact"><dt>الجهاز المرسل</dt><dd>@(string.IsNullOrWhiteSpace(c.DeviceName) ? c.DeviceId : c.DeviceName) <span class="ad-cell-sub">@AdminLabels.Platform(c.DeviceType ?? "")</span></dd></div>
+                <div class="ad-fact"><dt>الحالة</dt><dd><span class="ad-pill ad-pill--@AdminLabels.ConflictStatusTone(c.Status)">@AdminLabels.ConflictStatus(c.Status)</span> @(c.Resolution is null ? "" : AdminLabels.Resolution(c.Resolution))</dd></div>
+                <div class="ad-fact"><dt>الإصدارات</dt><dd>الجهاز بنى على <b>@(c.ClientVersion?.ToString() ?? "—")</b> والسيرفر كان عند <b>@(c.ServerVersion?.ToString() ?? "—")</b> (الآن @(c.CurrentVersion?.ToString() ?? "—"))</dd></div>
+                <div class="ad-fact"><dt>الوقت</dt><dd>@DateFmt.FormatDateTimeSeconds(c.CreatedAt)@(c.ResolvedAt is null ? "" : $" — حُلّ {DateFmt.FormatDateTime(c.ResolvedAt)}")</dd></div>
+            </dl>
+
+            var rows = Rows();
+            @if (rows.Count > 0)
+            {
+                <div class="ad-tablewrap" style="margin-block-end:1rem">
+                    <table class="ad-table ad-diff">
+                        <thead><tr><th>الحقل</th><th>نسخة الجهاز</th><th>نسخة السيرفر وقت التعارض</th><th>نسخة السيرفر الآن</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in rows)
+                            {
+                                <tr>
+                                    <td class="ad-cell-main ad-mono">@r.Field</td>
+                                    <td class="value @(r.Changed ? "changed" : "")">@r.Client</td>
+                                    <td class="value @(r.Changed ? "changed" : "")">@r.Server</td>
+                                    <td class="value">@r.Current</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <div class="ad-sidebyside">
+                <div><h4>نسخة الجهاز (المرفوضة)</h4><JsonView Json="@_d.ClientPayload" /></div>
+                <div><h4>نسخة السيرفر وقت التعارض</h4><JsonView Json="@_d.ServerPayload" /></div>
+                <div>
+                    <h4>نسخة السيرفر الآن @(_d.CurrentDeviceName is { Length: > 0 } n ? $"(آخر كاتب: {n})" : "")</h4>
+                    @if (c.CurrentIsDeleted == true) { <div class="ad-pill ad-pill--bad" style="margin-block-end:.4rem">السجل محذوف على السيرفر</div> }
+                    <JsonView Json="@_d.CurrentPayload" />
+                </div>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int ConflictId { get; set; }
+
+    private AdminSyncConflictDetailDto? _d;
+    private string? _error;
+
+    private sealed record Row(string Field, string Client, string Server, string Current, bool Changed);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _d = await Api.GetConflictAsync(ConflictId); }
+        catch (ApiException ex) { _error = ex.Message; }
+    }
+
+    /// <summary>One row per top-level field, with the value in each copy; rows where the device and the server differ are marked.</summary>
+    private List<Row> Rows()
+    {
+        var client = Flat(_d?.ClientPayload);
+        var server = Flat(_d?.ServerPayload);
+        var current = Flat(_d?.CurrentPayload);
+
+        return client.Keys.Concat(server.Keys).Concat(current.Keys).Distinct().Take(80)
+            .Select(k =>
+            {
+                client.TryGetValue(k, out var c);
+                server.TryGetValue(k, out var s);
+                current.TryGetValue(k, out var u);
+                return new Row(k, c ?? "—", s ?? "—", u ?? "—", c != s);
+            }).ToList();
+    }
+
+    private static Dictionary<string, string> Flat(JsonElement? element)
+    {
+        var map = new Dictionary<string, string>();
+        if (element is { ValueKind: JsonValueKind.Object } obj)
+            foreach (var p in obj.EnumerateObject())
+                map[p.Name] = p.Value.ValueKind switch
+                {
+                    JsonValueKind.String => p.Value.GetString() ?? "",
+                    JsonValueKind.Object or JsonValueKind.Array => Short(p.Value.GetRawText()),
+                    _ => p.Value.GetRawText()
+                };
+        return map;
+    }
+
+    private static string Short(string text) => text.Length <= 120 ? text : text[..120] + "…";
+}

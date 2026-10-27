@@ -1,0 +1,174 @@
+@page "/admin/sync/signins"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+
+<PageTitle>طرق تسجيل الدخول - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">طرق تسجيل الدخول</h1>
+            <p class="ad-sub">كل دخول لمستخدم عبر المزامنة يُسجَّل: بمفتاح المزامنة (الجديد) أم بالهاش القديم؟ هنا تعرف متى يصير آمناً قفل الدخول بالهاش القديم لكل محل.</p>
+        </div>
+        <div class="ad-tools">
+            <label class="ad-field" style="min-width:9rem"><span>الفترة</span>
+                <select class="ad-select" value="@_days" @onchange="OnDays">
+                    <option value="7">٧ أيام</option>
+                    <option value="14">١٤ يوماً</option>
+                    <option value="30">٣٠ يوماً</option>
+                    <option value="60">٦٠ يوماً</option>
+                    <option value="90">٩٠ يوماً</option>
+                </select>
+            </label>
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    @if (Loading)
+    {
+        <div class="ad-skel" style="height:140px"></div>
+        <div class="ad-skel" style="height:360px"></div>
+    }
+    else if (_d is not null)
+    {
+        long total = _d.LegacyHash + _d.SyncKey;
+
+        @if (!_d.AllowLegacyHashLogin)
+        {
+            <div class="ad-banner ad-banner--ok"><FxIcon Path="@Icons.Material.Filled.CheckCircle" /><div><strong>الدخول بالهاش القديم مقفول على السيرفر بالفعل</strong> (<span class="ad-mono">Sync:AllowLegacyHashLogin=false</span>). أي نسخة قديمة من البرنامج لن تستطيع الدخول للمزامنة.</div></div>
+        }
+        else if (_d.SafeToDisableLegacy)
+        {
+            <div class="ad-banner ad-banner--ok"><FxIcon Path="@Icons.Material.Filled.CheckCircle" /><div><strong>آمن تقريباً: لا أحد يحتاج الهاش القديم الآن.</strong> كل محل لديه مستخدمون بمفتاح مزامنة ولا دخول بالهاش القديم خلال ١٤ يوماً. يمكنك ضبط <span class="ad-mono">Sync:AllowLegacyHashLogin=false</span> على السيرفر.</div></div>
+        }
+        else
+        {
+            <div class="ad-banner"><FxIcon Path="@Icons.Material.Filled.Info" /><div><strong>لسه مش وقته.</strong> لو قفلت الدخول بالهاش القديم الآن، المحلات التي فيها سبب (الجدول بالأسفل) ستفقد المزامنة حتى تحدّث البرنامج. السيرفر لا يقفلها وحده.</div></div>
+        }
+
+        <section class="ad-kpis">
+            <AdKpi Index="0" Tone="amber" Icon="@Icons.Material.Filled.History" Label="دخول بالهاش القديم" Value="@N(_d.LegacyHash)">
+                <Sub><span>@(total == 0 ? "—" : N((double)_d.LegacyHash / total * 100, 0) + " ٪") من الدخول في @_d.Days يوم</span></Sub>
+            </AdKpi>
+            <AdKpi Index="1" Tone="teal" Icon="@Icons.Material.Filled.VpnKey" Label="دخول بمفتاح المزامنة" Value="@N(_d.SyncKey)">
+                <Sub><span>@(total == 0 ? "—" : N((double)_d.SyncKey / total * 100, 0) + " ٪") من الدخول</span></Sub>
+            </AdKpi>
+            <AdKpi Index="2" Tone="sky" Icon="@Icons.Material.Filled.Storefront" Label="محلات جاهزة" Value="@($"{_d.Shops.Count(s => s.SafeToDisableLegacy)} / {_d.Shops.Count}")">
+                <Sub><span>جاهز = لا مستخدم بدون مفتاح ولا دخول قديم خلال ١٤ يوماً</span></Sub>
+            </AdKpi>
+            <AdKpi Index="3" Tone="rose" Icon="@Icons.Material.Filled.PersonOff" Label="مستخدمون بدون مفتاح" Value="@N(_d.Shops.Sum(s => s.UsersWithoutSyncKey))">
+                <Sub><span>سيفقدون الدخول لو قُفل الهاش القديم</span></Sub>
+            </AdKpi>
+        </section>
+
+        <div class="ad-grid">
+            <section class="ad-card ad-span-12" style="--i:0">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.BarChart" />الدخول يومياً حسب الطريقة</div>
+                        <div class="ad-card__hint">كلما قلّ الأصفر وزاد الأخضر اقتربنا من قفل الهاش القديم.</div>
+                    </div>
+                </div>
+                <AdBars Columns="_bars" Series="@(new[] { "مفتاح المزامنة", "الهاش القديم" })" SeriesColors="@(new[] { 1, 2 })" Height="180"
+                        LabelEvery="@(_d.Days > 45 ? 7 : _d.Days > 20 ? 3 : 1)" AriaLabel="تسجيلات الدخول اليومية حسب الطريقة" />
+            </section>
+
+            <section class="ad-card ad-span-12" style="--i:1">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Storefront" />المحلات</div>
+                        <div class="ad-card__hint">الأقرب للجاهزية في الأسفل. «بدون مفتاح» = مستخدمون نشطون ما سجّلوا مفتاح مزامنة بعد (يُسجَّل تلقائياً عند أول دخول من برنامج جديد).</div>
+                    </div>
+                </div>
+
+                @if (_d.Shops.Count == 0)
+                {
+                    <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.VpnKey" />لا توجد تسجيلات دخول عبر المزامنة في هذه الفترة.</div>
+                }
+                else
+                {
+                    <div class="ad-tablewrap">
+                        <table class="ad-table">
+                            <thead>
+                                <tr><th>المحل</th><th>بالهاش القديم</th><th>بمفتاح المزامنة</th><th>آخر دخول قديم</th><th>آخر دخول بالمفتاح</th><th>مستخدمون</th><th>بدون مفتاح</th><th>الحكم</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in _d.Shops)
+                                {
+                                    long t = s.LegacyHash + s.SyncKey;
+                                    <tr>
+                                        <td class="ad-cell-main">@ShopLabel(s.ShopId, s.ShopName)</td>
+                                        <td class="ad-num">
+                                            <b>@N(s.LegacyHash)</b>
+                                            @if (s.LegacyUsers.Count > 0) { <div class="ad-cell-sub">@string.Join("، ", s.LegacyUsers)</div> }
+                                        </td>
+                                        <td class="ad-num"><b>@N(s.SyncKey)</b>@(s.SyncKeyEnrolled > 0 ? $" (سُجّل مفتاح {N(s.SyncKeyEnrolled)} مرة)" : "")</td>
+                                        <td>@if (s.LastLegacyAt is null) { <span class="ad-cell-sub">—</span> } else { <div>@DateFmt.FormatRelative(s.LastLegacyAt)</div><div class="ad-cell-sub">@DateFmt.FormatDateTime(s.LastLegacyAt)</div> }</td>
+                                        <td>@if (s.LastSyncKeyAt is null) { <span class="ad-cell-sub">—</span> } else { <div>@DateFmt.FormatRelative(s.LastSyncKeyAt)</div><div class="ad-cell-sub">@DateFmt.FormatDateTime(s.LastSyncKeyAt)</div> }</td>
+                                        <td class="ad-num">@s.ActiveUsers</td>
+                                        <td>
+                                            @if (s.UsersWithoutSyncKey == 0) { <span class="ad-pill ad-pill--ok">لا أحد</span> }
+                                            else { <span class="ad-pill ad-pill--warn">@s.UsersWithoutSyncKey</span> <span class="ad-cell-sub">@string.Join("، ", s.UsersWithoutSyncKeyNames)</span> }
+                                        </td>
+                                        <td class="ad-wrap">
+                                            @if (s.SafeToDisableLegacy) { <span class="ad-pill ad-pill--ok">جاهز لقفل الهاش القديم</span> }
+                                            else
+                                            {
+                                                <span class="ad-pill ad-pill--warn">غير جاهز</span>
+                                                <ul style="margin:.3rem 0 0;padding-inline-start:1.1rem" class="ad-cell-sub">
+                                                    @foreach (var b in s.Blockers) { <li>@AdminLabels.LegacyBlocker(b)</li> }
+                                                </ul>
+                                            }
+                                            @if (t > 0)
+                                            {
+                                                <div class="ad-progress ad-progress--ok" style="margin-block-start:.4rem" title="@N((double)s.SyncKey / t * 100, 0) ٪ بمفتاح المزامنة"><i style="width:@((s.SyncKey * 100.0 / t).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private AdminSyncSignInsDto? _d;
+    private List<AdBars.Column> _bars = new();
+    private int _days = 30;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var tz = await GetTzOffsetAsync();
+        await LoadAsync(() => Sync.GetSignInsAsync(_days, tz), d =>
+        {
+            _d = d;
+            _bars = d.Daily.Select(x => new AdBars.Column(
+                DateFmt.FormatDay(x.Date),
+                $"{DateFmt.FormatDay(x.Date)}\nمفتاح المزامنة: {N(x.SyncKey)}\nالهاش القديم: {N(x.LegacyHash)}",
+                new double[] { x.SyncKey, x.LegacyHash },
+                x.Date == d.Daily[^1].Date)).ToList();
+        });
+    }
+
+    private Task OnDays(ChangeEventArgs e)
+    {
+        _days = int.TryParse(e.Value?.ToString(), out var d) ? d : 30;
+        return ReloadAsync();
+    }
+}

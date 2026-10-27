@@ -46,7 +46,7 @@
     {
         <div class="ad-banner">
             <FxIcon Path="@Icons.Material.Filled.Warning" />
-            <div><strong>تعذر تحميل قائمة الأجهزة.</strong> حاول مرة أخرى.</div>
+            <div><strong>تعذر تحميل قائمة الأجهزة:</strong> @_error</div>
         </div>
     }
     else
@@ -199,6 +199,7 @@
     private List<DeviceOverviewDto> _all = new();
     private bool _loading = true;
     private bool _failed;
+    private string? _error;
     private bool _legacy;
 
     private string _search = string.Empty;
@@ -237,7 +238,7 @@
         catch (ApiException ex)
         {
             if (ex.StatusCode is 401 or 403) HandleError(ex);
-            else _failed = true;
+            else { _failed = true; _error = ex.Message; }
         }
         finally
         {

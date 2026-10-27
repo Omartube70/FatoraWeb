@@ -89,12 +89,7 @@ public abstract class ApiServiceBase
         }
 
         if (!response.IsSuccessStatusCode || result is null || !result.Success)
-        {
-            throw new ApiException(
-                result?.Message ?? $"خطأ غير متوقع ({(int)response.StatusCode})",
-                (int)response.StatusCode,
-                result?.Errors);
-        }
+            throw ApiFailure.From((int)response.StatusCode, result?.Message, raw, result?.Errors);
 
         return result.Data!;
     }
@@ -125,11 +120,6 @@ public abstract class ApiServiceBase
         }
 
         if (!response.IsSuccessStatusCode || result is null || !result.Success)
-        {
-            throw new ApiException(
-                result?.Message ?? $"خطأ غير متوقع ({(int)response.StatusCode})",
-                (int)response.StatusCode,
-                result?.Errors);
-        }
+            throw ApiFailure.From((int)response.StatusCode, result?.Message, raw, result?.Errors);
     }
 }

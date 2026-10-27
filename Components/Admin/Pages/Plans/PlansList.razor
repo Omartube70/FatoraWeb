@@ -21,7 +21,7 @@
 }
 else if (_loadFailed)
 {
-    <MudAlert Severity="Severity.Error">تعذر تحميل قائمة الباقات.</MudAlert>
+    <AdError Title="تعذر تحميل قائمة الباقات:" Message="@_loadError" OnRetry="LoadAsync" />
 }
 else if (_plans.Count == 0)
 {
@@ -69,6 +69,7 @@ else
     private List<PlanDto> _plans = new();
     private bool _loading = true;
     private bool _loadFailed;
+    private string? _loadError;
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
@@ -80,9 +81,11 @@ else
             _plans = await PlansApi.GetAllAsync();
             _loadFailed = false;
         }
-        catch (ApiException)
+        catch (ApiException ex)
         {
             _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
         }
         finally
         {

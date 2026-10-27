@@ -1,0 +1,261 @@
+@page "/admin/sync/invoices"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+@inject IDialogService DialogService
+
+<PageTitle>فواتير المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">الفواتير</h1>
+            <p class="ad-sub">الفواتير التي وصلت للسيرفر من المحلات المربوطة: العدد والإجمالي لكل يوم ولكل محل، وقائمة الفواتير بأصنافها.</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAllAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAllAsync" />
+
+    <section class="ad-card" style="--i:0">
+        <div class="ad-filterbar" style="margin-block-end:0">
+            <label class="ad-field"><span>المحل</span>
+                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
+                    <option value="">كل المحلات</option>
+                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
+                </select>
+            </label>
+            <label class="ad-field"><span>من تاريخ</span><input class="ad-input" type="date" value="@_from" @onchange="e => OnRange(v => _from = v, e)" /></label>
+            <label class="ad-field"><span>إلى تاريخ</span><input class="ad-input" type="date" value="@_to" @onchange="e => OnRange(v => _to = v, e)" /></label>
+            <div class="ad-field" style="grid-column: span 2">
+                <span>فترة سريعة</span>
+                <div class="ad-chips">
+                    <button type="button" class="ad-chip" @onclick="() => Quick(0)">اليوم</button>
+                    <button type="button" class="ad-chip" @onclick="() => Quick(6)">٧ أيام</button>
+                    <button type="button" class="ad-chip" @onclick="() => Quick(29)">٣٠ يوماً</button>
+                    <button type="button" class="ad-chip" @onclick="() => Quick(89)">٩٠ يوماً</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if (Loading)
+    {
+        <div class="ad-kpis">
+            @for (var i = 0; i < 5; i++) { <div class="ad-skel" style="height:120px"></div> }
+        </div>
+        <div class="ad-skel" style="height:300px"></div>
+    }
+    else if (_s is not null)
+    {
+        <section class="ad-kpis">
+            <AdKpi Index="0" Tone="teal" Icon="@Icons.Material.Filled.ReceiptLong" Label="عدد الفواتير" Value="@N(_s.Invoices)">
+                <Sub><span>في @_s.Daily.Count يوم</span><span>متوسط يومي <b>@N(_s.Daily.Count == 0 ? 0 : (double)_s.Invoices / _s.Daily.Count)</b></span></Sub>
+            </AdKpi>
+            <AdKpi Index="1" Tone="violet" Icon="@Icons.Material.Filled.Payments" Label="إجمالي المبيعات" Value="@Money(_s.Amount)" Unit="ج.م">
+                <Sub><span>متوسط الفاتورة <b>@Money(_s.Invoices == 0 ? 0 : _s.Amount / _s.Invoices)</b></span></Sub>
+            </AdKpi>
+            <AdKpi Index="2" Tone="amber" Icon="@Icons.Material.Filled.Discount" Label="إجمالي الخصومات" Value="@Money(_s.Discount)" Unit="ج.م">
+                <Sub><span>@(_s.Amount + _s.Discount > 0 ? N(_s.Discount / (_s.Amount + _s.Discount) * 100, 1) : "0") ٪ من المبيعات قبل الخصم</span></Sub>
+            </AdKpi>
+            <AdKpi Index="3" Tone="sky" Icon="@Icons.Material.Filled.Storefront" Label="محلات أرسلت فواتير" Value="@N(_s.ByShop.Count)">
+                <Sub><span>أنشط محل <b>@(_s.ByShop.FirstOrDefault() is { } top ? ShopLabel(top.ShopId, top.ShopName) : "—")</b></span></Sub>
+            </AdKpi>
+        </section>
+
+        <div class="ad-grid">
+            <section class="ad-card ad-span-8" style="--i:1">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.BarChart" />الفواتير لكل يوم</div>
+                        <div class="ad-card__hint">يوم الاستلام على السيرفر بتوقيتك. مرّر الماوس على العمود لرؤية العدد والإجمالي.</div>
+                    </div>
+                </div>
+                <AdBars Columns="_bars" Series="@(new[] { "الفواتير" })" SeriesColors="@(new[] { 1 })" Height="210" LabelEvery="@(_bars.Count > 40 ? 6 : _bars.Count > 20 ? 3 : 1)" AriaLabel="الفواتير اليومية" />
+            </section>
+
+            <section class="ad-card ad-span-4" style="--i:2">
+                <div class="ad-card__head"><div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.CreditCard" />طريقة الدفع</div></div>
+                <AdMeters Items="_methods" Tone="is-teal" Labeler="AdminLabels.PaymentMethod" />
+                <div style="height:1rem"></div>
+                <div class="ad-card__head"><div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Storefront" />حسب المحل</div></div>
+                <AdMeters Items="_shops" Tone="is-sky" />
+            </section>
+        </div>
+
+        <section class="ad-card" style="--i:3">
+            <div class="ad-card__head">
+                <div>
+                    <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Storefront" />المحلات في هذه الفترة</div>
+                </div>
+            </div>
+            @if (_s.ByShop.Count == 0)
+            {
+                <div class="ad-empty">لا توجد فواتير في هذه الفترة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap">
+                    <table class="ad-table">
+                        <thead><tr><th>المحل</th><th>الفواتير</th><th>الإجمالي</th><th>متوسط الفاتورة</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in _s.ByShop)
+                            {
+                                <tr>
+                                    <td class="ad-cell-main">@ShopLabel(s.ShopId, s.ShopName)</td>
+                                    <td class="ad-num">@N(s.Invoices)</td>
+                                    <td class="ad-num">@Money(s.Amount) ج.م</td>
+                                    <td class="ad-num">@Money(s.Invoices == 0 ? 0 : s.Amount / s.Invoices) ج.م</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="ad-card" style="--i:4">
+            <div class="ad-card__head">
+                <div>
+                    <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.ListAlt" />قائمة الفواتير</div>
+                    <div class="ad-card__hint">الأحدث وصولاً أولاً. اضغط على فاتورة لرؤية أصنافها.</div>
+                </div>
+                <label class="ad-field"><span>طريقة الدفع</span>
+                    <select class="ad-select" value="@_method" @onchange="OnMethod">
+                        <option value="">الكل</option>
+                        @foreach (var m in _s.ByPaymentMethod) { <option value="@m.PaymentMethod">@AdminLabels.PaymentMethod(m.PaymentMethod)</option> }
+                    </select>
+                </label>
+            </div>
+
+            @if (_list is null || _list.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.ReceiptLong" />لا توجد فواتير مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead>
+                            <tr><th>وصلت</th><th>تاريخ الفاتورة</th><th>المحل</th><th>الجهاز</th><th>الكاشير</th><th>العميل</th><th>الأصناف</th><th>الدفع</th><th>الخصم</th><th>الإجمالي</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var i in _list.Items)
+                            {
+                                <tr class="ad-row-click" @onclick="() => ShowAsync(i)">
+                                    <td class="ad-num">@DateFmt.FormatDateTime(i.CreatedAt)</td>
+                                    <td class="ad-num">@DateFmt.FormatDateTime(i.InvoiceDate)</td>
+                                    <td>@ShopLabel(i.ShopId, i.ShopName)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(i.DeviceName) ? Short(i.DeviceId, 12) : i.DeviceName)<div class="ad-cell-sub">@AdminLabels.Platform(i.DeviceType ?? "")</div></td>
+                                    <td>@(i.UserName ?? "—")</td>
+                                    <td>@(i.CustomerName ?? "—")</td>
+                                    <td class="ad-num">@i.Items</td>
+                                    <td>@AdminLabels.PaymentMethod(i.PaymentMethod)</td>
+                                    <td class="ad-num">@(i.DiscountAmount is > 0 ? Money(i.DiscountAmount.Value) : "—")</td>
+                                    <td class="ad-num ad-cell-main">@(i.TotalAmount is { } t ? Money(t) : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <AdPager Page="_page" PageSize="_size" Count="_list.Items.Count" Total="_list.Total" TotalIsCapped="_list.TotalIsCapped" HasMore="_list.HasMore"
+                         OnPage="GoToPage" OnSize="SetSize" />
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "shop")] public int? ShopQuery { get; set; }
+
+    private AdminSyncInvoiceSummaryDto? _s;
+    private AdminSyncPageDto<AdminSyncInvoiceDto>? _list;
+    private List<AdBars.Column> _bars = new();
+    private List<NamedCountDto> _methods = new();
+    private List<NamedCountDto> _shops = new();
+
+    private int? _shop;
+    private string _from = "", _to = "", _method = "";
+    private int _page = 1;
+    private int _size = 50;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _shop = ShopQuery;
+        _from = TodayIso(-29);
+        _to = TodayIso();
+        await LoadShopsAsync();
+        await ReloadAllAsync();
+    }
+
+    // the summary and the list of the chosen range, in two calls
+    private async Task ReloadAllAsync()
+    {
+        var tz = await GetTzOffsetAsync();
+        var from = DayStartUtc(_from);
+        var to = DayEndUtc(_to);
+
+        await LoadAsync(async () =>
+        {
+            var summary = Sync.GetInvoiceSummaryAsync(from, to, tz, _shop);
+            var list = Sync.GetInvoicesAsync(_shop, null, Blank(_method), from, to, _page, _size);
+            await Task.WhenAll(summary, list);
+            return (summary.Result, list.Result);
+        }, r =>
+        {
+            _s = r.Item1;
+            _list = r.Item2;
+            Build();
+        });
+    }
+
+    private Task ReloadListAsync() => LoadAsync(
+        () => Sync.GetInvoicesAsync(_shop, null, Blank(_method), DayStartUtc(_from), DayEndUtc(_to), _page, _size),
+        l => _list = l);
+
+    private static string? Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private void Build()
+    {
+        var s = _s!;
+        var last = s.Daily.Count > 0 ? s.Daily[^1].Date : DateTime.MinValue;
+        _bars = s.Daily.Select(d => new AdBars.Column(
+            DateFmt.FormatDay(d.Date),
+            $"{DateFmt.FormatDay(d.Date)}\n{N(d.Invoices)} فاتورة\n{Money(d.Amount)} ج.م",
+            new double[] { d.Invoices },
+            d.Date == last)).ToList();
+        _methods = s.ByPaymentMethod.Select(m => new NamedCountDto { Name = m.PaymentMethod, Count = (int)Math.Min(int.MaxValue, m.Invoices) }).ToList();
+        _shops = s.ByShop.Take(8).Select(x => new NamedCountDto { Name = ShopLabel(x.ShopId, x.ShopName), Count = (int)Math.Min(int.MaxValue, x.Invoices) }).ToList();
+    }
+
+    private Task OnShop(ChangeEventArgs e) { _shop = ToInt(e.Value?.ToString()); _page = 1; return ReloadAllAsync(); }
+
+    private Task OnRange(Action<string> set, ChangeEventArgs e)
+    {
+        set(e.Value?.ToString() ?? "");
+        _page = 1;
+        Debounce(ReloadAllAsync, 350);
+        return Task.CompletedTask;
+    }
+
+    private Task Quick(int days) { _from = TodayIso(-days); _to = TodayIso(); _page = 1; return ReloadAllAsync(); }
+    private Task OnMethod(ChangeEventArgs e) { _method = e.Value?.ToString() ?? ""; _page = 1; return ReloadListAsync(); }
+    private Task GoToPage(int page) { _page = Math.Max(1, page); return ReloadListAsync(); }
+    private Task SetSize(int size) { _size = size; _page = 1; return ReloadListAsync(); }
+
+    private async Task ShowAsync(AdminSyncInvoiceDto i)
+    {
+        var parameters = new DialogParameters<InvoiceDialog> { { x => x.ShopId, i.ShopId }, { x => x.InvoiceId, i.InvoiceId } };
+        await DialogService.ShowAsync<InvoiceDialog>($"فاتورة {ShopLabel(i.ShopId, i.ShopName)} — {DateFmt.FormatDateTime(i.InvoiceDate)}", parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true });
+    }
+}

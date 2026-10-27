@@ -1,0 +1,368 @@
+@page "/admin/sync"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+
+<PageTitle>المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">المزامنة</h1>
+            <p class="ad-sub">
+                كل ما يعرفه السيرفر عن مزامنة المحلات: الأجهزة، التغييرات، الفواتير، المخزون، التعارضات وحجم البيانات
+                @if (_updatedAt is not null)
+                {
+                    <text> — آخر تحديث <time>@DateFmt.FormatTime(_updatedAt.Value)</time></text>
+                }
+            </p>
+        </div>
+        <div class="ad-tools">
+            <label class="ad-switch" title="تحديث الأرقام كل دقيقة">
+                <input type="checkbox" checked="@_auto" @onchange="OnAutoChanged" />
+                <span class="ad-switch__track"></span>
+                تحديث تلقائي
+            </label>
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="() => ReloadAsync()" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+
+    <AdError Message="@Error" OnRetry="() => ReloadAsync()" />
+
+    @if (Loading)
+    {
+        <div class="ad-kpis">
+            @for (var i = 0; i < 8; i++)
+            {
+                <div class="ad-skel" style="height:132px"></div>
+            }
+        </div>
+        <div class="ad-skel" style="height:360px"></div>
+    }
+    else if (_d is not null)
+    {
+        var t = _d.Totals;
+
+        <section class="ad-kpis" aria-label="مؤشرات المزامنة">
+            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.Storefront" Label="محلات المزامنة" Value="@N(t.ShopsWithSyncLicense)">
+                <Sub>
+                    <span>عندها أجهزة <b>@t.ShopsWithDevices</b></span>
+                    @if (t.ShopsWithSyncLicense > t.ShopsWithDevices)
+                    {
+                        <span class="ad-pill ad-pill--warn">@(t.ShopsWithSyncLicense - t.ShopsWithDevices) لم تربط جهازاً</span>
+                    }
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="1" Tone="sky" Icon="@Icons.Material.Filled.Devices" Label="أجهزة المزامنة" Value="@N(t.ActiveDevices)">
+                <Sub>
+                    <span>ويندوز <b>@t.DesktopDevices</b></span>
+                    <span>موبايل <b>@t.MobileDevices</b></span>
+                    @if (t.Devices > t.ActiveDevices)
+                    {
+                        <span class="ad-pill ad-pill--bad">@(t.Devices - t.ActiveDevices) موقوف</span>
+                    }
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="2" Tone="teal" Icon="@Icons.Material.Filled.CompareArrows" Label="التغييرات المسجلة" Value="@N(t.Changes)">
+                <Sub>
+                    <span>آخر رقم <b class="ad-ltr">#@N(t.LatestChangeId)</b></span>
+                    @if (t.LastChangeAt is not null)
+                    {
+                        <span>@DateFmt.FormatRelative(t.LastChangeAt)</span>
+                    }
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="3" Tone="amber" Icon="@Icons.Material.Filled.ReceiptLong" Label="فواتير وصلت" Value="@N(t.Invoices)">
+                <Sub>
+                    <span>٢٤ ساعة <b>@N(t.Invoices24h)</b></span>
+                    <span>٣٠ يوماً <b>@N(t.Invoices30d)</b></span>
+                    <span><b>@Money(t.InvoiceAmount30d)</b> ج.م</span>
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="4" Tone="rose" Icon="@Icons.Material.Filled.Warning" Label="تعارضات معلّقة" Value="@N(t.PendingConflicts)">
+                <Sub>
+                    <span>الكل <b>@N(t.Conflicts)</b></span>
+                    @if (t.PendingConflicts > 0)
+                    {
+                        <a class="ad-link" href="/admin/sync/conflicts?status=Pending">عرضها ←</a>
+                    }
+                    else
+                    {
+                        <span class="ad-pill ad-pill--ok">لا يوجد</span>
+                    }
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="5" Tone="violet" Icon="@Icons.Material.Filled.People" Label="مستخدمو المحلات" Value="@N(t.Users)">
+                <Sub>
+                    <span>مفتاح مزامنة <b>@t.UsersWithSyncKey</b></span>
+                    <span>هاش قديم <b>@t.UsersWithLegacyHash</b></span>
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="6" Tone="teal" Icon="@Icons.Material.Filled.Inventory2" Label="سجلات على السيرفر" Value="@N(t.Entities)">
+                <Sub>
+                    <span>حركات مخزون <b>@N(t.StockMovements)</b></span>
+                    <span>أصناف الفواتير <b>@N(t.InvoiceItems)</b></span>
+                </Sub>
+            </AdKpi>
+
+            <AdKpi Index="7" Tone="sky" Icon="@Icons.Material.Filled.FactCheck" Label="عمليات رفع مسجلة" Value="@N(t.Operations)">
+                <Sub>
+                    <span>أرصدة <b>@N(t.Counters)</b></span>
+                    @if (t.LastSeenAt is not null)
+                    {
+                        <span>آخر ظهور @DateFmt.FormatRelative(t.LastSeenAt)</span>
+                    }
+                </Sub>
+            </AdKpi>
+        </section>
+
+        <div class="ad-grid">
+            <section class="ad-card ad-span-8" style="--i:0">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.ReceiptLong" />الفواتير الواصلة — آخر ٣٠ يوماً</div>
+                        <div class="ad-card__hint">عدد الفواتير التي أرسلتها المحلات للسيرفر كل يوم.</div>
+                    </div>
+                    <a class="ad-link" href="/admin/sync/invoices">تفاصيل الفواتير ←</a>
+                </div>
+                <AdBars Columns="_daily" Series="@(new[] { "الفواتير" })" SeriesColors="@(new[] { 1 })" Height="190" LabelEvery="3" AriaLabel="الفواتير اليومية آخر ٣٠ يوماً" />
+            </section>
+
+            <section class="ad-card ad-span-4" style="--i:1">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.VpnKey" />طرق تسجيل الدخول — ٣٠ يوماً</div>
+                        <div class="ad-card__hint">متى نقدر نقفل الدخول بالهاش القديم؟</div>
+                    </div>
+                </div>
+                <AdDonut Slices="_signInSlices" CenterLabel="دخول" />
+                <dl class="ad-facts" style="margin-block-start:.8rem">
+                    <div class="ad-fact"><dt>الدخول بالهاش القديم</dt><dd>@(_d.Settings.AllowLegacyHashLogin ? "مسموح" : "مقفول")</dd></div>
+                    <div class="ad-fact"><dt>تنظيف الهاش من بيانات المستخدمين</dt><dd>@(_d.Settings.StripLegacyHashFromUserPayloads ? "مفعّل" : "غير مفعّل")</dd></div>
+                </dl>
+                <div class="ad-card__foot"><a class="ad-link" href="/admin/sync/signins">التفصيل لكل محل ←</a></div>
+            </section>
+
+            <section class="ad-card ad-span-12" style="--i:2">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Storefront" />المحلات</div>
+                        <div class="ad-card__hint">المحل الذي ترخيصه يشمل المزامنة، وحالة أجهزته. «متأخر» = كم تغييراً ما زال أبطأ جهاز لم يستلمه.</div>
+                    </div>
+                </div>
+
+                @if (_d.Shops.Count == 0)
+                {
+                    <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.Storefront" />لا يوجد أي محل على المزامنة بعد.</div>
+                }
+                else
+                {
+                    <div class="ad-tablewrap">
+                        <table class="ad-table">
+                            <thead>
+                                <tr>
+                                    <th>المحل</th><th>المزامنة</th><th>الأجهزة</th><th>آخر ظهور</th><th>متأخر</th><th>تغييرات</th>
+                                    <th>الفواتير</th><th>آخر ٣٠ يوماً</th><th>مستخدمون</th><th>تعارضات</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in _d.Shops)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="ad-cell-main">@ShopLabel(s.ShopId, s.ShopName)</div>
+                                            <div class="ad-cell-sub">رقم @s.ShopId@(s.ClientStatus == "Blocked" ? " · محظور" : "")</div>
+                                        </td>
+                                        <td>
+                                            @if (s.SyncEnabled)
+                                            {
+                                                <span class="ad-pill ad-pill--ok">مفعّلة</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="ad-pill ad-pill--warn" title="المحل عنده بيانات مزامنة لكن ترخيصه الحالي لا يشملها">متوقفة</span>
+                                            }
+                                        </td>
+                                        <td class="ad-num">
+                                            @if (s.Devices == 0) { <span class="ad-cell-sub">لا توجد</span> }
+                                            else
+                                            {
+                                                <b>@s.ActiveDevices</b><span class="ad-cell-sub"> / @s.Devices · ويندوز @s.DesktopDevices · موبايل @s.MobileDevices</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (s.LastSeenAt is null) { <span class="ad-cell-sub">—</span> }
+                                            else
+                                            {
+                                                <span class="ad-seen ad-seen--@AdminLabels.Freshness(s.LastSeenAt, DateTime.UtcNow - ToUtc(s.LastSeenAt.Value) < TimeSpan.FromMinutes(15))" title="@DateFmt.FormatDateTime(s.LastSeenAt)">@DateFmt.FormatRelative(s.LastSeenAt)</span>
+                                            }
+                                        </td>
+                                        <td><span class="ad-lag @LagClass(s.PendingForSlowest)">@LagText(s.PendingForSlowest)</span></td>
+                                        <td class="ad-num">@N(s.Changes)</td>
+                                        <td class="ad-num">
+                                            <b>@N(s.Invoices)</b>
+                                            @if (s.LastInvoiceAt is not null) { <div class="ad-cell-sub">آخر فاتورة @DateFmt.FormatRelative(s.LastInvoiceAt)</div> }
+                                        </td>
+                                        <td class="ad-num">@N(s.Invoices30d)<div class="ad-cell-sub">@Money(s.InvoiceAmount30d) ج.م</div></td>
+                                        <td class="ad-num">
+                                            @s.Users
+                                            @if (s.Users > 0)
+                                            {
+                                                <div class="ad-cell-sub">بمفتاح مزامنة @s.UsersWithSyncKey</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (s.PendingConflicts > 0) { <a class="ad-pill ad-pill--warn" style="text-decoration:none" href="/admin/sync/conflicts?shop=@s.ShopId&status=Pending">@s.PendingConflicts معلّق</a> }
+                                            else { <span class="ad-cell-sub">@(s.Conflicts > 0 ? $"{s.Conflicts} محلول" : "—")</span> }
+                                        </td>
+                                        <td>
+                                            <div class="ad-actions">
+                                                <a class="ad-iconbtn" title="الأجهزة" aria-label="الأجهزة" href="/admin/sync/devices?shop=@s.ShopId"><FxIcon Path="@Icons.Material.Filled.Devices" /></a>
+                                                <a class="ad-iconbtn" title="سجل التغييرات" aria-label="سجل التغييرات" href="/admin/sync/changes?shop=@s.ShopId"><FxIcon Path="@Icons.Material.Filled.CompareArrows" /></a>
+                                                <a class="ad-iconbtn" title="الفواتير" aria-label="الفواتير" href="/admin/sync/invoices?shop=@s.ShopId"><FxIcon Path="@Icons.Material.Filled.ReceiptLong" /></a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <section class="ad-card ad-span-12" style="--i:3">
+                <div class="ad-card__head">
+                    <div>
+                        <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.ErrorOutline" />آخر المشاكل</div>
+                        <div class="ad-card__hint">تعارضات ورفعات فيها عمليات فشلت وأجهزة أُوقفت.</div>
+                    </div>
+                    <a class="ad-link" href="/admin/sync/errors">كل المشاكل ←</a>
+                </div>
+                @if (_d.Problems.Count == 0)
+                {
+                    <div class="ad-empty">لا توجد مشاكل مسجلة 🎉</div>
+                }
+                else
+                {
+                    <ul class="ad-feed">
+                        @foreach (var p in _d.Problems)
+                        {
+                            <li class="ad-feed__item ad-tone-@AdminLabels.ActionTone(p.Action)">
+                                <span class="ad-avatar"><FxIcon Path="@Icons.Material.Filled.Warning" /></span>
+                                <div class="ad-feed__main">
+                                    <div class="ad-feed__title">@AdminLabels.Action(p.Action)@(p.ShopId is int id ? $" — {ShopLabel(id, p.ShopName)}" : "")</div>
+                                    <div class="ad-feed__meta">@p.Description</div>
+                                </div>
+                                <div class="ad-feed__end" title="@DateFmt.FormatDateTime(p.CreatedAt)">@DateFmt.FormatRelative(p.CreatedAt)</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private AdminSyncOverviewDto? _d;
+    private DateTime? _updatedAt;
+    private bool _auto = true;
+    private CancellationTokenSource? _cts;
+
+    private List<AdBars.Column> _daily = new();
+    private List<AdDonut.Slice> _signInSlices = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await ReloadAsync();
+        StartAutoRefresh();
+    }
+
+    private async Task ReloadAsync(bool silent = false)
+    {
+        var tz = await GetTzOffsetAsync();
+        await LoadAsync(() => Sync.GetOverviewAsync(tz), d =>
+        {
+            _d = d;
+            _updatedAt = DateTime.UtcNow;
+            Build(d);
+        }, silent);
+    }
+
+    private void Build(AdminSyncOverviewDto d)
+    {
+        _daily = d.Daily.Select(x => new AdBars.Column(
+            DateFmt.FormatDay(x.Date),
+            $"{DateFmt.FormatDay(x.Date)}\n{N(x.Invoices)} فاتورة\n{Money(x.Amount)} ج.م",
+            new double[] { x.Invoices },
+            x.Date == d.Daily[^1].Date)).ToList();
+
+        long Count(string name) => d.SignIns.FirstOrDefault(x => x.Name == name)?.Count ?? 0;
+        _signInSlices = new List<AdDonut.Slice>
+        {
+            new("مفتاح المزامنة (الجديد)", Count("syncKey"), "teal"),
+            new("الهاش القديم", Count("legacyHash"), "amber"),
+        };
+    }
+
+    private void OnAutoChanged(ChangeEventArgs e)
+    {
+        _auto = e.Value is true;
+        if (_auto) StartAutoRefresh(); else StopAutoRefresh();
+    }
+
+    private void StartAutoRefresh()
+    {
+        StopAutoRefresh();
+        if (!_auto) return;
+
+        var cts = _cts = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(60));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(cts.Token))
+                    await InvokeAsync(() => ReloadAsync(silent: true));
+            }
+            catch (OperationCanceledException) { }
+        });
+    }
+
+    private void StopAutoRefresh()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = null;
+    }
+
+    public override void Dispose()
+    {
+        StopAutoRefresh();
+        base.Dispose();
+    }
+
+    private static DateTime ToUtc(DateTime t) => t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc);
+
+    private static string LagClass(long pending) => pending == 0 ? "ad-lag--0" : pending < 50 ? "ad-lag--few" : "ad-lag--many";
+
+    private static string LagText(long pending) => pending switch
+    {
+        0 => "محدّث",
+        > 20_000 => "+20,000 تغيير",
+        _ => $"{pending:N0} تغيير"
+    };
+}

@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @inherits AdminComponentBase
 @inject InsightsService InsightsApi
+@inject SyncAdminService SyncApi
 @inject ClientsService ClientsApi
 @inject PlansService PlansApi
 @inject LicensesService LicensesApi
@@ -52,7 +53,7 @@
     {
         <div class="ad-banner">
             <FxIcon Path="@Icons.Material.Filled.Warning" />
-            <div><strong>تعذر تحميل بيانات اللوحة.</strong> تأكد من اتصال السيرفر ثم اضغط «تحديث».</div>
+            <div><strong>تعذر تحميل بيانات اللوحة:</strong> @_error</div>
         </div>
     }
     else
@@ -331,6 +332,62 @@
                     </dl>
                 </section>
 
+                @* ───────────── sync (everything the server knows about it is under /admin/sync) ───────────── *@
+                <section class="ad-card ad-span-12" style="--i:4">
+                    <div class="ad-card__head">
+                        <div>
+                            <div class="ad-card__title"><FxIcon Path="@Icons.Material.Filled.Sync" />المزامنة — كل المحلات</div>
+                            <div class="ad-card__hint">أجهزة المحلات المربوطة، التغييرات والفواتير والتعارضات وطرق تسجيل الدخول. كل التفاصيل في صفحة المزامنة.</div>
+                        </div>
+                        <a class="ad-link" href="/admin/sync">كل بيانات المزامنة ←</a>
+                    </div>
+
+                    @if (_syncError is not null)
+                    {
+                        <AdError Title="تعذر تحميل بيانات المزامنة:" Message="@_syncError" />
+                    }
+                    else if (_sync is null)
+                    {
+                        <div class="ad-skel" style="height:200px"></div>
+                    }
+                    else
+                    {
+                        var st = _sync.Totals;
+                        long legacy = _sync.SignIns.FirstOrDefault(x => x.Name == "legacyHash")?.Count ?? 0;
+                        long key = _sync.SignIns.FirstOrDefault(x => x.Name == "syncKey")?.Count ?? 0;
+                        <div class="ad-stats">
+                            <div class="ad-stat"><div class="ad-stat__value">@N(st.ShopsWithSyncLicense)</div><div class="ad-stat__label">محلات المزامنة</div></div>
+                            <div class="ad-stat"><div class="ad-stat__value">@N(st.ActiveDevices)<small>/ @N(st.Devices)</small></div><div class="ad-stat__label">أجهزة نشطة</div></div>
+                            <div class="ad-stat"><div class="ad-stat__value">@N(st.Changes)</div><div class="ad-stat__label">تغييرات مسجلة</div></div>
+                            <div class="ad-stat"><div class="ad-stat__value">@N(st.Invoices)</div><div class="ad-stat__label">فواتير وصلت (@N(st.Invoices24h) اليوم)</div></div>
+                            <div class="ad-stat"><div class="ad-stat__value" style="@(st.PendingConflicts > 0 ? "color:var(--c-rose)" : "")">@N(st.PendingConflicts)</div><div class="ad-stat__label">تعارضات معلّقة</div></div>
+                            <div class="ad-stat"><div class="ad-stat__value">@(legacy + key == 0 ? "—" : N((double)key / (legacy + key) * 100) + "٪")</div><div class="ad-stat__label">الدخول بمفتاح المزامنة (٣٠ يوماً)</div></div>
+                        </div>
+
+                        @if (_sync.Shops.Count > 0)
+                        {
+                            <div class="ad-tablewrap">
+                                <table class="ad-table">
+                                    <thead><tr><th>المحل</th><th>الأجهزة</th><th>آخر ظهور</th><th>متأخر</th><th>فواتير ٣٠ يوماً</th><th>تعارضات</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var shop in _sync.Shops.Take(8))
+                                        {
+                                            <tr>
+                                                <td class="ad-cell-main"><a href="/admin/sync/devices?shop=@shop.ShopId" style="color:inherit;text-decoration:none">@(string.IsNullOrWhiteSpace(shop.ShopName) ? $"محل #{shop.ShopId}" : shop.ShopName)</a></td>
+                                                <td class="ad-num">@shop.ActiveDevices / @shop.Devices</td>
+                                                <td>@DateFmt.FormatRelative(shop.LastSeenAt)</td>
+                                                <td><span class="ad-lag @SyncFormat.LagClass(shop.PendingForSlowest)">@SyncFormat.LagText(shop.PendingForSlowest)</span></td>
+                                                <td class="ad-num">@N(shop.Invoices30d)</td>
+                                                <td>@(shop.PendingConflicts > 0 ? $"{shop.PendingConflicts} معلّق" : "—")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    }
+                </section>
+
                 @* ───────────── last login of every copy ───────────── *@
                 <section class="ad-card ad-span-12" style="--i:4">
                     <div class="ad-card__head">
@@ -512,8 +569,11 @@
     private static readonly int[] TrafficColors = { 0, 1, 3, 2 };
 
     private AdminDashboardDto? _d;
+    private AdminSyncOverviewDto? _sync;
+    private string? _syncError;
     private bool _loading = true;
     private bool _failed;
+    private string? _error;
     private bool _legacy;
     private bool _refreshing;
     private bool _auto = true;
@@ -599,19 +659,40 @@
             }
 
             _failed = false;
+            _error = null;
+            await LoadSyncAsync(tz);
             _updatedAt = DateTime.UtcNow;
             BuildSeries(_d);
         }
         catch (ApiException ex)
         {
             if (ex.StatusCode is 401 or 403) HandleError(ex);
-            else if (_d is null) _failed = true;   // keep showing the last good numbers on a failed refresh
+            else
+            {
+                _error = ex.Message;
+                if (_d is null) _failed = true;   // keep showing the last good numbers on a failed refresh
+            }
         }
         finally
         {
             _loading = false;
             _refreshing = false;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>The sync card is extra: a server without the sync pages (404) or a failure shows its reason in the card and nowhere else.</summary>
+    private async Task LoadSyncAsync(int tz)
+    {
+        try
+        {
+            _sync = await SyncApi.GetOverviewAsync(tz);
+            _syncError = null;
+        }
+        catch (ApiException ex)
+        {
+            if (ex.StatusCode is 401 or 403) { HandleError(ex); return; }
+            _syncError = ex.Message;
         }
     }
 

@@ -1,0 +1,197 @@
+@page "/admin/sync/stock"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits SyncPageBase
+
+<PageTitle>مخزون المزامنة - لوحة الإدارة</PageTitle>
+
+<div class="ad-page">
+    <header class="ad-pagehead">
+        <div>
+            <h1 class="ad-title">المخزون</h1>
+            <p class="ad-sub">رصيد كل منتج في كل مخزن كما يحسبه السيرفر (مجموع كل الحركات)، وسجل الحركات: افتتاحي، بيع، شراء، تسوية...</p>
+        </div>
+        <div class="ad-tools">
+            <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
+                <FxIcon Path="@Icons.Material.Filled.Refresh" />
+                تحديث
+            </button>
+        </div>
+    </header>
+
+    <SyncTabs />
+    <AdError Message="@Error" OnRetry="ReloadAsync" />
+
+    <section class="ad-card" style="--i:0">
+        <div class="ad-card__head" style="margin-block-end:.8rem">
+            <div class="ad-tabs" role="group" aria-label="القسم">
+                <button type="button" class="ad-tab" aria-pressed="@(_tab == "levels")" @onclick='() => SwitchTab("levels")'>الأرصدة</button>
+                <button type="button" class="ad-tab" aria-pressed="@(_tab == "moves")" @onclick='() => SwitchTab("moves")'>الحركات</button>
+            </div>
+        </div>
+
+        <div class="ad-filterbar">
+            <label class="ad-field"><span>المحل</span>
+                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
+                    <option value="">كل المحلات</option>
+                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
+                </select>
+            </label>
+
+            @if (_tab == "levels")
+            {
+                <label class="ad-field" style="grid-column: span 2"><span>بحث باسم المنتج</span>
+                    <div class="ad-search"><FxIcon Path="@Icons.Material.Filled.Search" /><input type="search" placeholder="اسم المنتج..." value="@_search" @oninput="OnSearch" /></div>
+                </label>
+                <label class="ad-field"><span>عرض</span>
+                    <select class="ad-select" value="@(_negative ? "neg" : "")" @onchange="OnNegative">
+                        <option value="">كل الأرصدة</option>
+                        <option value="neg">السالبة فقط</option>
+                    </select>
+                </label>
+            }
+            else
+            {
+                <label class="ad-field"><span>نوع الحركة</span>
+                    <input class="ad-input" list="move-types" placeholder="مثل Sale أو Opening" value="@_type" @oninput="OnTypeInput" />
+                    <datalist id="move-types"><option value="Opening" /><option value="Sale" /><option value="Purchase" /><option value="Adjustment" /><option value="Return" /><option value="Transfer" /></datalist>
+                </label>
+                <label class="ad-field"><span>من تاريخ</span><input class="ad-input" type="date" value="@_from" @onchange="e => OnDate(v => _from = v, e)" /></label>
+                <label class="ad-field"><span>إلى تاريخ</span><input class="ad-input" type="date" value="@_to" @onchange="e => OnDate(v => _to = v, e)" /></label>
+                @if (_product is not null)
+                {
+                    <div class="ad-field"><span>منتج محدد</span><button type="button" class="ad-btn" @onclick="ClearProduct">إلغاء تحديد المنتج ✕</button></div>
+                }
+            }
+        </div>
+
+        @if (Loading)
+        {
+            <div class="ad-skel" style="height:420px"></div>
+        }
+        else if (_tab == "levels" && _levels is not null)
+        {
+            <div class="ad-stats">
+                <div class="ad-stat"><div class="ad-stat__value">@N(_levels.Products)</div><div class="ad-stat__label">صفوف (منتج × مخزن)</div></div>
+                <div class="ad-stat"><div class="ad-stat__value" style="color:var(--c-rose)">@N(_levels.Negative)</div><div class="ad-stat__label">أرصدة سالبة</div></div>
+                <div class="ad-stat"><div class="ad-stat__value">@N(_levels.Zero)</div><div class="ad-stat__label">رصيد صفر</div></div>
+                <div class="ad-stat"><div class="ad-stat__value">@N(_levels.Movements)</div><div class="ad-stat__label">حركات محسوبة</div></div>
+            </div>
+
+            @if (_levels.Page.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.Inventory2" />لا توجد أرصدة مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead><tr><th>المحل</th><th>المنتج</th><th>المخزن</th><th>الرصيد (بالوحدة الأساسية)</th><th>عدد الحركات</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var l in _levels.Page.Items)
+                            {
+                                <tr>
+                                    <td>@ShopLabel(l.ShopId, l.ShopName)</td>
+                                    <td><span class="ad-cell-main">@(l.ProductName ?? "(منتج غير معروف)")</span><div class="ad-cell-sub ad-mono">@SyncFormat.ShortId(l.ProductId)</div></td>
+                                    <td>@(l.LocationName ?? "— (بدون مخزن)")</td>
+                                    <td class="ad-num"><b style="@(l.QuantityBase < 0 ? "color:var(--c-rose)" : l.QuantityBase == 0 ? "color:var(--fx-ink-3)" : "")">@Qty(l.QuantityBase)</b></td>
+                                    <td class="ad-num">@N(l.Movements)</td>
+                                    <td><button type="button" class="ad-btn ad-btn--sm" @onclick="() => ShowMovements(l)">الحركات</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <AdPager Page="_page" PageSize="_size" Count="_levels.Page.Items.Count" Total="_levels.Page.Total" TotalIsCapped="false" HasMore="_levels.Page.HasMore"
+                         OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+        else if (_tab == "moves" && _moves is not null)
+        {
+            @if (_moves.Items.Count == 0)
+            {
+                <div class="ad-empty"><FxIcon Path="@Icons.Material.Filled.SwapVert" />لا توجد حركات مطابقة.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap ad-tablewrap--tall">
+                    <table class="ad-table">
+                        <thead><tr><th>الوقت</th><th>المحل</th><th>المنتج</th><th>المخزن</th><th>النوع</th><th>الكمية</th><th>المرجع</th><th>السبب</th><th>الجهاز</th></tr></thead>
+                        <tbody>
+                            @foreach (var m in _moves.Items)
+                            {
+                                <tr>
+                                    <td class="ad-num">@DateFmt.FormatDateTime(m.CreatedAt)</td>
+                                    <td>@ShopLabel(m.ShopId, m.ShopName)</td>
+                                    <td><span class="ad-cell-main">@(m.ProductName ?? "(منتج غير معروف)")</span><div class="ad-cell-sub ad-mono">@SyncFormat.ShortId(m.ProductId)</div></td>
+                                    <td>@(m.LocationName ?? "—")</td>
+                                    <td><span class="ad-pill ad-pill--brand">@AdminLabels.MovementType(m.MovementType)</span></td>
+                                    <td class="ad-num"><b style="@(m.QuantityBase < 0 ? "color:var(--c-rose)" : "color:var(--c-teal)")">@(m.QuantityBase > 0 ? "+" : "")@Qty(m.QuantityBase)</b></td>
+                                    <td>@(m.ReferenceType ?? "—")</td>
+                                    <td class="ad-wrap">@(m.Reason ?? "—")</td>
+                                    <td>@(string.IsNullOrWhiteSpace(m.DeviceName) ? Short(m.DeviceId, 12) : m.DeviceName)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <AdPager Page="_page" PageSize="_size" Count="_moves.Items.Count" Total="_moves.Total" TotalIsCapped="_moves.TotalIsCapped" HasMore="_moves.HasMore"
+                         OnPage="GoToPage" OnSize="SetSize" />
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "shop")] public int? ShopQuery { get; set; }
+
+    private AdminSyncStockLevelsDto? _levels;
+    private AdminSyncPageDto<AdminSyncStockMovementDto>? _moves;
+    private string _tab = "levels";
+    private int? _shop;
+    private Guid? _product;
+    private string _search = "", _type = "", _from = "", _to = "";
+    private bool _negative;
+    private int _page = 1;
+    private int _size = 50;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _shop = ShopQuery;
+        _from = TodayIso(-29);
+        await LoadShopsAsync();
+        await ReloadAsync();
+    }
+
+    private Task ReloadAsync() => _tab == "levels"
+        ? LoadAsync(() => Sync.GetStockLevelsAsync(_shop, string.IsNullOrWhiteSpace(_search) ? null : _search, _negative, _page, _size), l => _levels = l)
+        : LoadAsync(() => Sync.GetStockMovementsAsync(_shop, _product, string.IsNullOrWhiteSpace(_type) ? null : _type, DayStartUtc(_from), DayEndUtc(_to), _page, _size), m => _moves = m);
+
+    private Task SwitchTab(string tab) { _tab = tab; _page = 1; return ReloadAsync(); }
+    private Task OnShop(ChangeEventArgs e) { _shop = ToInt(e.Value?.ToString()); _page = 1; return ReloadAsync(); }
+    private Task OnNegative(ChangeEventArgs e) { _negative = e.Value?.ToString() == "neg"; _page = 1; return ReloadAsync(); }
+
+    private void OnSearch(ChangeEventArgs e) { _search = e.Value?.ToString() ?? ""; _page = 1; Debounce(ReloadAsync); }
+    private void OnTypeInput(ChangeEventArgs e) { _type = e.Value?.ToString() ?? ""; _page = 1; Debounce(ReloadAsync); }
+
+    private Task OnDate(Action<string> set, ChangeEventArgs e) { set(e.Value?.ToString() ?? ""); _page = 1; Debounce(ReloadAsync, 300); return Task.CompletedTask; }
+
+    private Task GoToPage(int page) { _page = Math.Max(1, page); return ReloadAsync(); }
+    private Task SetSize(int size) { _size = size; _page = 1; return ReloadAsync(); }
+
+    private Task ShowMovements(AdminSyncStockLevelDto l)
+    {
+        _tab = "moves";
+        _shop = l.ShopId;
+        _product = l.ProductId;
+        _from = "";
+        _page = 1;
+        return ReloadAsync();
+    }
+
+    private Task ClearProduct() { _product = null; _page = 1; return ReloadAsync(); }
+}

@@ -1,0 +1,57 @@
+@inject SyncAdminService Api
+@inject DateService DateFmt
+
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <AdError Message="@_error" />
+        }
+        else if (_d is null)
+        {
+            <div class="ad-skel" style="height:260px"></div>
+        }
+        else
+        {
+            var c = _d.Change;
+            <dl class="ad-facts" style="margin-block-end:1rem">
+                <div class="ad-fact"><dt>المحل</dt><dd>@(c.ShopName ?? $"محل #{c.ShopId}")</dd></div>
+                <div class="ad-fact"><dt>السجل</dt><dd>@AdminLabels.SyncEntity(c.EntityType) · @AdminLabels.SyncOperation(c.Operation) · نسخة @c.Version</dd></div>
+                <div class="ad-fact"><dt>الجهاز</dt><dd>@(string.IsNullOrWhiteSpace(c.DeviceName) ? c.DeviceId : c.DeviceName) <span class="ad-cell-sub">@AdminLabels.Platform(c.DeviceType ?? "")</span></dd></div>
+                <div class="ad-fact"><dt>الوقت</dt><dd>@DateFmt.FormatDateTimeSeconds(c.CreatedAt)</dd></div>
+                <div class="ad-fact"><dt>رقم التغيير</dt><dd class="ad-mono">#@c.ChangeId</dd></div>
+                <div class="ad-fact"><dt>معرّف السجل</dt><dd class="ad-mono">@c.EntityId</dd></div>
+            </dl>
+
+            @if (_d.PayloadUnreadable)
+            {
+                <div class="ad-banner"><FxIcon Path="@Icons.Material.Filled.VisibilityOff" /><div>محتوى هذا التغيير ليس JSON سليماً فلم يُعرض (للتأكد من خلوّه من بيانات سرّية).</div></div>
+            }
+            else
+            {
+                @if (_d.PayloadWasRedacted)
+                {
+                    <div class="ad-banner ad-banner--info" style="margin-block-end:.8rem"><FxIcon Path="@Icons.Material.Filled.Lock" /><div>الحقول السرّية (كلمات المرور والمفاتيح والتوكن) مخفية بـ <b class="ad-mono">***</b>.</div></div>
+                }
+                <JsonView Json="@_d.Payload" Caption="@($"المحتوى المخزّن على السيرفر ({c.PayloadChars:N0} حرف)")" />
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Close())">إغلاق</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public long ChangeId { get; set; }
+
+    private AdminSyncChangeDetailDto? _d;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _d = await Api.GetChangeAsync(ChangeId); }
+        catch (ApiException ex) { _error = ex.Message; }
+    }
+}
