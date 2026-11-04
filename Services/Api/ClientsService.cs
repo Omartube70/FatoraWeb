@@ -24,4 +24,8 @@ public class ClientsService : ApiServiceBase
 
     public Task UnblockAsync(int id, CancellationToken ct = default)
         => PostAsync($"api/admin/Clients/{id}/unblock", null, ct);
+
+    /// <summary>Deletes the client for good with its licenses and their activations (block only switches it off).</summary>
+    public Task DeleteAsync(int id, CancellationToken ct = default)
+        => DeleteRequestAsync($"api/admin/Clients/{id}", ct);
 }

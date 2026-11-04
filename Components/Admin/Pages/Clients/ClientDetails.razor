@@ -5,6 +5,7 @@
 @inject ClientsService ClientsApi
 @inject LicensesService LicensesApi
 @inject PlansService PlansApi
+@inject IDialogService DialogService
 @inject DateService DateFmt
 
 <PageTitle>تفاصيل العميل - لوحة الإدارة</PageTitle>
@@ -21,7 +22,10 @@ else
 {
     <div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
         <MudText Typo="Typo.h5">@_client.BusinessName</MudText>
-        <StatusBadge Status="@_client.Status" />
+        <div class="d-flex align-center gap-2">
+            <StatusBadge Status="@_client.Status" />
+            <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteForever" OnClick="DeleteClientAsync">حذف العميل نهائيًا</MudButton>
+        </div>
     </div>
 
     <MudGrid Class="mb-4">
@@ -109,4 +113,21 @@ else
     }
 
     private string GetPlanName(int planId) => _plans.FirstOrDefault(p => p.PlanId == planId)?.Name ?? $"#{planId}";
+
+    /// <summary>Removes the client for good with its licenses and their devices (blocking only switches it off), then goes back to the list.</summary>
+    private async Task DeleteClientAsync()
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, "حذف العميل نهائيًا" },
+            { x => x.Message, $"سيتم حذف العميل \"{_client?.BusinessName}\" نهائيًا مع كل تراخيصه ({_licenses.Count}) وأجهزته المفعّلة وسجل دخولها. هذا مختلف عن الحظر ولا يمكن التراجع عنه. هل أنت متأكد؟" },
+            { x => x.Color, Color.Error }
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("حذف العميل نهائيًا", parameters);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false }) return;
+
+        var ok = await RunAsync(() => ClientsApi.DeleteAsync(ClientId), successMessage: "تم حذف العميل");
+        if (ok) Nav.NavigateTo("/admin/clients");
+    }
 }

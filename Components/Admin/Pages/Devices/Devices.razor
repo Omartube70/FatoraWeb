@@ -175,6 +175,9 @@
                                                     <FxIcon Path="@Icons.Material.Filled.Block" />
                                                 </button>
                                             }
+                                            <button type="button" class="ad-iconbtn ad-iconbtn--bad" title="حذف التفعيل نهائيًا" aria-label="حذف التفعيل نهائيًا" @onclick="() => DeleteAsync(x)">
+                                                <FxIcon Path="@Icons.Material.Filled.DeleteForever" />
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -384,6 +387,17 @@
         if (!await ConfirmAsync("إلغاء تفعيل الجهاز", $"هل تريد إلغاء تفعيل الجهاز \"{device.DisplayDevice}\"؟")) return;
 
         var ok = await RunAsync(() => ActivationsApi.RevokeAsync(device.ActivationId), successMessage: "تم إلغاء تفعيل الجهاز");
+        if (ok) await LoadAsync();
+    }
+
+    /// <summary>Removes the activation for good (the block button only switches it off); the device must be activated again to be used.</summary>
+    private async Task DeleteAsync(DeviceOverviewDto device)
+    {
+        if (!await ConfirmAsync("حذف التفعيل نهائيًا",
+                $"سيتم حذف تفعيل الجهاز \"{device.DisplayDevice}\" وسجل دخوله نهائيًا، ولن يتعرّف عليه السيرفر بعد ذلك. " +
+                "هذا مختلف عن إلغاء التفعيل ولا يمكن التراجع عنه. هل أنت متأكد؟")) return;
+
+        var ok = await RunAsync(() => ActivationsApi.DeleteAsync(device.ActivationId), successMessage: "تم حذف التفعيل");
         if (ok) await LoadAsync();
     }
 

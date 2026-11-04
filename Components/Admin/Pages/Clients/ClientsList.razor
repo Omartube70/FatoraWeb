@@ -60,6 +60,7 @@ else
                         {
                             <MudIconButton Icon="@Icons.Material.Filled.Block" Size="Size.Small" Color="Color.Error" OnClick="@(() => BlockAsync(context.Item))" title="حظر" />
                         }
+                        <MudIconButton Icon="@Icons.Material.Filled.DeleteForever" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteAsync(context.Item))" title="حذف نهائي" />
                     </MudStack>
                 </CellTemplate>
             </TemplateColumn>
@@ -140,6 +141,18 @@ else
         if (!confirmed) return;
 
         var ok = await RunAsync(() => ClientsApi.UnblockAsync(client.ClientId), successMessage: "تم إلغاء حظر العميل");
+        if (ok) await LoadAsync();
+    }
+
+    /// <summary>Removes the client for good - with its licenses, their devices and the sign-in history (blocking only switches it off).</summary>
+    private async Task DeleteAsync(ClientDto client)
+    {
+        var confirmed = await ConfirmAsync("حذف العميل نهائيًا",
+            $"سيتم حذف العميل \"{client.BusinessName}\" نهائيًا مع كل تراخيصه وأجهزته المفعّلة وسجل دخولها. " +
+            "هذا مختلف عن الحظر ولا يمكن التراجع عنه. هل أنت متأكد؟");
+        if (!confirmed) return;
+
+        var ok = await RunAsync(() => ClientsApi.DeleteAsync(client.ClientId), successMessage: "تم حذف العميل");
         if (ok) await LoadAsync();
     }
 
