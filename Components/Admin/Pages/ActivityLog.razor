@@ -124,7 +124,8 @@ else
 
     private Color GetActionColor(string action) => action switch
     {
-        "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" => Color.Error,
+        "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan"
+            or "DeleteClient" or "DeleteLicense" or "DeleteActivation" => Color.Error,
         "SuspendLicense" => Color.Warning,
         "UnblockClient" or "ActivateLicense" or "ActivateDevice" or "CreatePlan" or "RenewLicense" => Color.Success,
         "AdminLogin" => Color.Info,

@@ -34,6 +34,9 @@ public static class AdminLabels
         ["SyncDeviceDisabled"] = "إيقاف جهاز مزامنة",
         ["SyncDeviceEnabled"] = "تشغيل جهاز مزامنة",
         ["SyncBootstrap"] = "تهيئة مستخدمي المحل",
+        ["DeleteClient"] = "حذف عميل نهائيًا",
+        ["DeleteLicense"] = "حذف ترخيص نهائيًا",
+        ["DeleteActivation"] = "حذف تفعيل جهاز نهائيًا",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;
@@ -41,7 +44,8 @@ public static class AdminLabels
     /// <summary>violet | teal | amber | sky | rose — the avatar tone of an audit-log action.</summary>
     public static string ActionTone(string action) => action switch
     {
-        "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled" => "rose",
+        "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled"
+            or "DeleteClient" or "DeleteLicense" or "DeleteActivation" => "rose",
         "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent" => "amber",
         "UnblockClient" or "ActivateLicense" or "ActivateDevice" or "CreatePlan" or "RenewLicense"
             or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister" => "teal",

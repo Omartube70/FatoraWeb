@@ -63,6 +63,9 @@ public abstract class ApiServiceBase
     protected async Task<T> PutAsync<T>(string url, object body, CancellationToken ct = default)
         => await SendAsync<T>(async () => await Http.SendAsync(await BuildRequestAsync(HttpMethod.Put, url, body), ct));
 
+    protected async Task DeleteRequestAsync(string url, CancellationToken ct = default)
+        => await SendAsync(async () => await Http.SendAsync(await BuildRequestAsync(HttpMethod.Delete, url, null), ct));
+
     private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send)
     {
         HttpResponseMessage response;

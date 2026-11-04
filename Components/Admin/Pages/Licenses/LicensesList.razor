@@ -65,6 +65,7 @@ else
                             <MudIconButton Icon="@Icons.Material.Filled.PauseCircle" Size="Size.Small" Color="Color.Warning" OnClick="@(() => SuspendAsync(context.Item))" title="إيقاف" />
                         }
                         <MudIconButton Icon="@Icons.Material.Filled.Cancel" Size="Size.Small" Color="Color.Error" OnClick="@(() => RevokeAsync(context.Item))" title="إلغاء" />
+                        <MudIconButton Icon="@Icons.Material.Filled.DeleteForever" Size="Size.Small" Color="Color.Error" OnClick="@(() => DeleteAsync(context.Item))" title="حذف نهائي" />
                     </MudStack>
                 </CellTemplate>
             </TemplateColumn>
@@ -180,6 +181,18 @@ else
         if (!confirmed) return;
 
         var ok = await RunAsync(() => LicensesApi.RevokeAsync(license.LicenseId), successMessage: "تم إلغاء الترخيص");
+        if (ok) await LoadAsync();
+    }
+
+    /// <summary>Removes the license for good - with its device activations and their sign-in history (revoking only switches it off).</summary>
+    private async Task DeleteAsync(LicenseDto license)
+    {
+        var confirmed = await ConfirmAsync("حذف الترخيص نهائيًا",
+            $"سيتم حذف الترخيص \"{license.LicenseKey}\" نهائيًا مع كل أجهزته المفعّلة وسجل دخولها. " +
+            "هذا مختلف عن الإلغاء ولا يمكن التراجع عنه. هل أنت متأكد؟");
+        if (!confirmed) return;
+
+        var ok = await RunAsync(() => LicensesApi.DeleteAsync(license.LicenseId), successMessage: "تم حذف الترخيص");
         if (ok) await LoadAsync();
     }
 

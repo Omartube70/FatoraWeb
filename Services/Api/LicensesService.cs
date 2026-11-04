@@ -25,6 +25,10 @@ public class LicensesService : ApiServiceBase
     public Task RevokeAsync(int id, CancellationToken ct = default)
         => PostAsync($"api/admin/AdminLicenses/{id}/revoke", null, ct);
 
+    /// <summary>Deletes the license for good with its activations (revoke only switches it off).</summary>
+    public Task DeleteAsync(int id, CancellationToken ct = default)
+        => DeleteRequestAsync($"api/admin/AdminLicenses/{id}", ct);
+
     // The backend binds newPlanId from the query string ([FromQuery]), not a JSON body.
     public Task RenewAsync(int id, int? newPlanId = null, CancellationToken ct = default)
     {
