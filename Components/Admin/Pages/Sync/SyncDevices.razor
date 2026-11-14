@@ -2,6 +2,7 @@
 @layout AdminLayout
 @attribute [Authorize]
 @inherits SyncPageBase
+@inject IDialogService DialogService
 
 <PageTitle>أجهزة المزامنة - لوحة الإدارة</PageTitle>
 
@@ -9,9 +10,16 @@
     <header class="ad-pagehead">
         <div>
             <h1 class="ad-title">أجهزة المزامنة</h1>
-            <p class="ad-sub">كل جهاز (ويندوز وموبايل) مربوط بمحل: آخر ظهور، إصداره، وكم تغييراً ما زال ينتظر أن يستلمه.</p>
+            <p class="ad-sub">كل جهاز (ويندوز وموبايل) مربوط بمحل: طريقة ربطه، آخر ظهور، وكم تغييراً ما زال ينتظر أن يستلمه. تتحكم فيه من هنا: اسم، حظر، تسجيل خروج، إزالة، مزامنة كاملة، تنظيف سجل، وأكواد لربط أجهزة جديدة. أي تغيير يسري عند أول مزامنة للجهاز.</p>
         </div>
         <div class="ad-tools">
+            @if (_shop is not null)
+            {
+                <button type="button" class="ad-btn" @onclick="NewInviteAsync">
+                    <FxIcon Path="@Icons.Material.Filled.Add" />
+                    إضافة جهاز بكود
+                </button>
+            }
             <button type="button" class="ad-btn @(Busy ? "is-busy" : "")" @onclick="ReloadAsync" disabled="@Busy">
                 <FxIcon Path="@Icons.Material.Filled.Refresh" />
                 تحديث
@@ -22,7 +30,65 @@
     <SyncTabs />
     <AdError Message="@Error" OnRetry="ReloadAsync" />
 
-    <section class="ad-card" style="--i:0">
+    @if (_shop is not null)
+    {
+        <section class="ad-card" style="--i:0">
+            <div class="ad-card__head"><h2 class="ad-card__title">تحكم المحل في الأجهزة الجديدة</h2></div>
+            <div class="ad-filterbar">
+                <label class="ad-field"><span>مين يقدر يربط جهاز جديد؟</span>
+                    <select class="ad-select" @bind="_policy">
+                        <option value="Open">صاحب المحل بالإيميل والكود، أو كود من الإدارة</option>
+                        <option value="AdminOnly">كود من الإدارة فقط</option>
+                        <option value="Locked">مقفول — لا أجهزة جديدة</option>
+                    </select>
+                </label>
+                <label class="ad-field"><span>أقصى عدد أجهزة (فاضي = بلا حد)</span>
+                    <input class="ad-input ad-ltr" type="number" min="1" max="1000" @bind="_maxDevices" />
+                </label>
+                <div class="ad-field">
+                    <span>@(_linking is null ? "" : $"{_linking.Devices} جهاز في المزامنة • {_linking.ActiveDevices} غير موقوف")</span>
+                    <button type="button" class="ad-btn ad-btn--sm" @onclick="SaveLinkingAsync" disabled="@(_linking is null || IsBusy)">حفظ</button>
+                </div>
+            </div>
+
+            <div class="ad-cell-sub" style="margin:.4rem 0 .2rem">أكواد الربط المفتوحة (الكود نفسه لا يظهر إلا وقت إنشائه):</div>
+            @if (_invites.Count == 0)
+            {
+                <div class="ad-empty" style="padding:.6rem"><FxIcon Path="@Icons.Material.Filled.VpnKey" />لا توجد أكواد مفتوحة. اضغط "إضافة جهاز بكود" لإنشاء كود.</div>
+            }
+            else
+            {
+                <div class="ad-tablewrap">
+                    <table class="ad-table">
+                        <thead><tr><th>الجهاز</th><th>النوع</th><th>أُنشئ</th><th>ينتهي</th><th>محاولات خاطئة</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var i in _invites)
+                            {
+                                <tr>
+                                    <td>@(string.IsNullOrWhiteSpace(i.Label) ? "(بدون اسم)" : i.Label)</td>
+                                    <td>@(i.DeviceType switch { "Desktop" => "ويندوز", "Mobile" => "موبايل", _ => "أي جهاز" })</td>
+                                    <td>@DateFmt.FormatDateTime(i.CreatedAt)</td>
+                                    <td>@DateFmt.FormatDateTime(i.ExpiresAt)</td>
+                                    <td class="ad-num">@i.FailedAttempts</td>
+                                    <td>
+                                        <button type="button" class="ad-iconbtn ad-iconbtn--bad" title="إلغاء الكود" aria-label="إلغاء الكود" @onclick="() => RevokeInviteAsync(i)">
+                                            <FxIcon Path="@Icons.Material.Filled.Close" />
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+    else
+    {
+        <div class="ad-cell-sub" style="margin:.2rem 0 .6rem">اختار محلاً من القائمة تحت لتتحكم في ربط الأجهزة الجديدة وتصنع أكواد ربط.</div>
+    }
+
+    <section class="ad-card" style="--i:1">
         <div class="ad-filterbar">
             <label class="ad-field"><span>المحل</span>
                 <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
@@ -40,8 +106,14 @@
             <label class="ad-field"><span>الحالة</span>
                 <select class="ad-select" value="@_active" @onchange="e => OnFilter(v => _active = v, e)">
                     <option value="">الكل</option>
-                    <option value="true">نشط</option>
-                    <option value="false">موقوف من الإدارة</option>
+                    <option value="true">غير موقوف</option>
+                    <option value="false">موقوف / تمت إزالته</option>
+                </select>
+            </label>
+            <label class="ad-field"><span>المحذوفة</span>
+                <select class="ad-select" value="@RemovedFilterValue" @onchange="OnRemovedFilter">
+                    <option value="">إخفاء الأجهزة المُزالة</option>
+                    <option value="1">إظهار الأجهزة المُزالة</option>
                 </select>
             </label>
         </div>
@@ -62,8 +134,8 @@
                     <table class="ad-table">
                         <thead>
                             <tr>
-                                <th>المحل</th><th>الجهاز</th><th>الإصدار</th><th>الحالة</th><th>آخر ظهور</th>
-                                <th>آخر تغيير استلمه</th><th>متأخر بـ</th><th>عمليات ٢٤ ساعة</th><th>ربط الجهاز</th>
+                                <th>المحل</th><th>الجهاز</th><th>الإصدار</th><th>الحالة</th><th>طريقة الربط</th><th>آخر ظهور</th>
+                                <th>متأخر بـ</th><th>عمليات ٢٤ ساعة</th><th>تحكم</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -72,13 +144,49 @@
                                 <tr>
                                     <td><a class="ad-cell-main" style="color:inherit;text-decoration:none" href="/admin/sync/devices?shop=@d.ShopId">@ShopLabel(d.ShopId, d.ShopName)</a></td>
                                     <td>
-                                        <div class="ad-cell-main"><PlatformBadge Platform="@d.DeviceType" /> @(string.IsNullOrWhiteSpace(d.DeviceName) ? "(بدون اسم)" : d.DeviceName)</div>
+                                        <div class="ad-cell-main"><PlatformBadge Platform="@d.DeviceType" /> @d.Label</div>
+                                        @if (!string.IsNullOrWhiteSpace(d.DisplayName) && !string.IsNullOrWhiteSpace(d.DeviceName))
+                                        {
+                                            <div class="ad-cell-sub">يرسل الجهاز اسم: @d.DeviceName</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(d.AdminNote))
+                                        {
+                                            <div class="ad-cell-sub" title="@d.AdminNote">📝 @Short(d.AdminNote, 40)</div>
+                                        }
                                         <div class="ad-cell-sub ad-mono" title="@d.DeviceId">@Short(d.DeviceId, 26)</div>
                                     </td>
                                     <td class="ad-ltr ad-num">@(d.AppVersion ?? "—")</td>
                                     <td>
-                                        @if (d.IsActive) { <span class="ad-pill ad-pill--ok">نشط</span> }
-                                        else { <span class="ad-pill ad-pill--bad">موقوف من الإدارة</span> }
+                                        @switch (d.Status)
+                                        {
+                                            case "Blocked":
+                                                <span class="ad-pill ad-pill--bad" title="@d.BlockedReason">موقوف من الإدارة</span>
+                                                @if (!string.IsNullOrWhiteSpace(d.BlockedReason)) { <div class="ad-cell-sub">@Short(d.BlockedReason, 30)</div> }
+                                                break;
+                                            case "Removed":
+                                                <span class="ad-pill ad-pill--warn">تمت إزالته</span>
+                                                <div class="ad-cell-sub">@DateFmt.FormatDate(d.RemovedAt)</div>
+                                                break;
+                                            default:
+                                                <span class="ad-pill ad-pill--ok">نشط</span>
+                                                break;
+                                        }
+                                        @if (d.ResyncPending)
+                                        {
+                                            <div><span class="ad-pill ad-pill--info" title="@DateFmt.FormatDateTime(d.ResyncRequestedAt)">مزامنة كاملة مطلوبة</span></div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (d.IsTrusted)
+                                        {
+                                            <span class="ad-pill ad-pill--brand">@(d.LinkMethod == "AdminCode" ? "موثوق — كود من الإدارة" : "موثوق — إيميل وكود")</span>
+                                            <div class="ad-cell-sub">@d.TrustedBy • @DateFmt.FormatDate(d.TrustedAt)</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="ad-pill" title="مربوط بيوزر وباسورد مستخدم من المحل (الطريقة القديمة)">ربط قديم</span>
+                                            <div class="ad-cell-sub">@DateFmt.FormatDate(d.CreatedAt)</div>
+                                        }
                                     </td>
                                     <td>
                                         @if (d.LastSeenAt is null) { <span class="ad-cell-sub">لم يظهر</span> }
@@ -88,13 +196,48 @@
                                             <div class="ad-cell-sub">@DateFmt.FormatDateTime(d.LastSeenAt)</div>
                                         }
                                     </td>
-                                    <td class="ad-num">
-                                        <span class="ad-ltr">#@N(d.LastSyncChangeId)</span>
-                                        <div class="ad-cell-sub">آخر تغيير بالمحل <span class="ad-ltr">#@N(d.ShopLatestChangeId)</span></div>
+                                    <td>
+                                        <span class="ad-lag @SyncFormat.LagClass(d.PendingChanges)">@SyncFormat.LagText(d.PendingChanges)</span>
+                                        <div class="ad-cell-sub">آخر تغيير استلمه <span class="ad-ltr">#@N(d.LastSyncChangeId)</span></div>
                                     </td>
-                                    <td><span class="ad-lag @SyncFormat.LagClass(d.PendingChanges)">@SyncFormat.LagText(d.PendingChanges)</span></td>
                                     <td class="ad-num">@N(d.Operations24h)</td>
-                                    <td>@DateFmt.FormatDate(d.CreatedAt)</td>
+                                    <td>
+                                        <div class="d-flex align-center gap-1" style="flex-wrap:nowrap">
+                                            <button type="button" class="ad-iconbtn" title="تعديل الاسم والملاحظة" aria-label="تعديل الاسم والملاحظة" @onclick="() => RenameAsync(d)">
+                                                <FxIcon Path="@Icons.Material.Filled.Edit" />
+                                            </button>
+                                            @if (d.Status == "Active")
+                                            {
+                                                <button type="button" class="ad-iconbtn ad-iconbtn--bad" title="حظر الجهاز" aria-label="حظر الجهاز" @onclick="() => BlockAsync(d)">
+                                                    <FxIcon Path="@Icons.Material.Filled.Block" />
+                                                </button>
+                                                <button type="button" class="ad-iconbtn" title="اطلب مزامنة كاملة الآن" aria-label="اطلب مزامنة كاملة الآن" @onclick="() => ResyncAsync(d)">
+                                                    <FxIcon Path="@Icons.Material.Filled.Sync" />
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="ad-iconbtn ad-iconbtn--good" title="@(d.Status == "Removed" ? "إرجاع الجهاز" : "فك الحظر")" aria-label="@(d.Status == "Removed" ? "إرجاع الجهاز" : "فك الحظر")" @onclick="() => UnblockAsync(d)">
+                                                    <FxIcon Path="@Icons.Material.Filled.CheckCircle" />
+                                                </button>
+                                            }
+                                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" AriaLabel="المزيد">
+                                                @if (d.IsTrusted)
+                                                {
+                                                    <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="() => RevokeTrustAsync(d)">تسجيل خروج الجهاز (يرجع يتربط من جديد)</MudMenuItem>
+                                                }
+                                                @if (d.Status != "Removed")
+                                                {
+                                                    <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove" OnClick="() => RemoveAsync(d)">إزالة من المزامنة</MudMenuItem>
+                                                }
+                                                <MudMenuItem Icon="@Icons.Material.Filled.CleaningServices" OnClick="() => PurgeAsync(d)">تنظيف سجل مزامنة الجهاز</MudMenuItem>
+                                                @if (d.Status == "Removed")
+                                                {
+                                                    <MudMenuItem Icon="@Icons.Material.Filled.DeleteForever" OnClick="() => ForgetAsync(d)">حذف الجهاز المُزال نهائيًا</MudMenuItem>
+                                                }
+                                            </MudMenu>
+                                        </div>
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -115,8 +258,15 @@
     private int? _shop;
     private string _type = "";
     private string _active = "";
+    private bool _includeRemoved;
     private int _page = 1;
     private int _size = 50;
+
+    // the shop's own control (only with a shop chosen)
+    private AdminShopLinkingDto? _linking;
+    private string _policy = "Open";
+    private int? _maxDevices;
+    private List<AdminInviteDto> _invites = new();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -127,9 +277,39 @@
         await ReloadAsync();
     }
 
-    private Task ReloadAsync() => LoadAsync(
-        () => Sync.GetDevicesAsync(_shop, string.IsNullOrEmpty(_type) ? null : _type, _active switch { "true" => true, "false" => false, _ => null }, _page, _size),
-        p => _p = p);
+    private async Task ReloadAsync()
+    {
+        await LoadAsync(
+            () => Sync.GetDevicesAsync(_shop, string.IsNullOrEmpty(_type) ? null : _type, _active switch { "true" => true, "false" => false, _ => null }, _page, _size, _includeRemoved),
+            p => _p = p);
+        await LoadShopControlAsync();
+    }
+
+    /// <summary>The shop's link policy and its open one-time codes (two requests, only when a shop is chosen).</summary>
+    private async Task LoadShopControlAsync()
+    {
+        if (_shop is not int shop)
+        {
+            _linking = null;
+            _invites = new();
+            return;
+        }
+
+        try
+        {
+            _linking = await Sync.GetLinkingAsync(shop);
+            _policy = _linking.LinkPolicy;
+            _maxDevices = _linking.MaxDevices;
+            _invites = await Sync.GetInvitesAsync(shop, includeClosed: false);
+        }
+        catch (ApiException ex) when (ex.StatusCode is 401 or 403) { HandleError(ex); }
+        catch (ApiException ex) { Snackbar.Add(ex.Message, Severity.Error); }
+        StateHasChanged();
+    }
+
+    private string RemovedFilterValue => _includeRemoved ? "1" : "";
+
+    private Task OnRemovedFilter(ChangeEventArgs e) { _includeRemoved = e.Value?.ToString() == "1"; _page = 1; return ReloadAsync(); }
 
     private Task OnShop(ChangeEventArgs e) { _shop = ToInt(e.Value?.ToString()); _page = 1; return ReloadAsync(); }
 
@@ -138,4 +318,154 @@
     private Task GoToPage(int page) { _page = Math.Max(1, page); return ReloadAsync(); }
 
     private Task SetSize(int size) { _size = size; _page = 1; return ReloadAsync(); }
+
+    // ─── one device ────────────────────────────────────────────────────────
+
+    private async Task RenameAsync(AdminSyncDeviceDto d)
+    {
+        var parameters = new DialogParameters<DeviceRenameDialog>
+        {
+            { x => x.DisplayName, d.DisplayName }, { x => x.AdminNote, d.AdminNote }, { x => x.AppName, d.DeviceName }
+        };
+        var result = await (await DialogService.ShowAsync<DeviceRenameDialog>("تعديل الجهاز", parameters)).Result;
+        if (result is not { Canceled: false, Data: DeviceRenameResult r }) return;
+
+        if (await RunAsync(() => Sync.RenameDeviceAsync(d.ShopId, d.DeviceId, r.DisplayName, r.AdminNote), successMessage: "تم الحفظ"))
+            await ReloadAsync();
+    }
+
+    private async Task BlockAsync(AdminSyncDeviceDto d)
+    {
+        var parameters = new DialogParameters<DeviceReasonDialog>
+        {
+            { x => x.Title, "حظر الجهاز" },
+            { x => x.Message, $"الجهاز \"{d.Label}\" هيتوقف عن المزامنة من أول طلب بعد كده (مع الاحتفاظ ببياناته وبالربط). تقدر تفك الحظر في أي وقت." },
+            { x => x.ConfirmText, "حظر" }
+        };
+        var result = await (await DialogService.ShowAsync<DeviceReasonDialog>("حظر الجهاز", parameters)).Result;
+        if (result is not { Canceled: false, Data: string reason }) return;
+
+        if (await RunAsync(() => Sync.BlockDeviceAsync(d.ShopId, d.DeviceId, string.IsNullOrWhiteSpace(reason) ? null : reason), successMessage: "تم حظر الجهاز"))
+            await ReloadAsync();
+    }
+
+    private async Task UnblockAsync(AdminSyncDeviceDto d)
+    {
+        bool removed = d.Status == "Removed";
+        if (!await ConfirmAsync(removed ? "إرجاع الجهاز" : "فك الحظر",
+                removed
+                    ? $"هيتم إرجاع الجهاز \"{d.Label}\" للمزامنة. لو كان مربوطًا بإيميل أو كود لازم يتربط من جديد، أما اللي مربوط بيوزر وباسورد (الطريقة القديمة) فيكمل عادي."
+                    : $"هيتم فك الحظر عن الجهاز \"{d.Label}\" ويرجع يزامن.",
+                Color.Success)) return;
+
+        if (await RunAsync(() => Sync.UnblockDeviceAsync(d.ShopId, d.DeviceId), successMessage: removed ? "تم إرجاع الجهاز" : "تم فك الحظر"))
+            await ReloadAsync();
+    }
+
+    private async Task RevokeTrustAsync(AdminSyncDeviceDto d)
+    {
+        if (!await ConfirmAsync("تسجيل خروج الجهاز",
+                $"هيتم مسح ثقة الجهاز \"{d.Label}\": هيتوقف عن المزامنة فورًا ولازم صاحب المحل يربطه من جديد بالإيميل والكود (أو بكود منك). بيانات المحل والجهاز نفسها ما بتتغيرش. هل أنت متأكد؟")) return;
+
+        if (await RunAsync(() => Sync.RevokeDeviceTrustAsync(d.ShopId, d.DeviceId), successMessage: "تم تسجيل خروج الجهاز"))
+            await ReloadAsync();
+    }
+
+    private async Task RemoveAsync(AdminSyncDeviceDto d)
+    {
+        if (!await ConfirmAsync("إزالة الجهاز من المزامنة",
+                $"الجهاز \"{d.Label}\" هيتشال من مزامنة المحل: هيتوقف من أول طلب وما يرجعش إلا لو اتربط من جديد بالإيميل والكود أو بكود منك (أو فكّيت عنه الإزالة من هنا). " +
+                "بيانات المحل وسجل الجهاز ما بتتمسحش. هل أنت متأكد؟")) return;
+
+        if (await RunAsync(() => Sync.RemoveDeviceAsync(d.ShopId, d.DeviceId), successMessage: "تمت إزالة الجهاز من المزامنة"))
+            await ReloadAsync();
+    }
+
+    private async Task ForgetAsync(AdminSyncDeviceDto d)
+    {
+        if (!await ConfirmAsync("حذف الجهاز نهائيًا",
+                $"هيتحذف سجل الجهاز \"{d.Label}\" من قائمة أجهزة المزامنة نهائيًا ولا يمكن التراجع. لو كان تطبيقًا قديمًا بيدخل بيوزر وباسورد ممكن يسجّل نفسه من جديد. هل أنت متأكد؟")) return;
+
+        if (await RunAsync(() => Sync.ForgetDeviceAsync(d.ShopId, d.DeviceId), successMessage: "تم حذف الجهاز"))
+            await ReloadAsync();
+    }
+
+    private async Task ResyncAsync(AdminSyncDeviceDto d)
+    {
+        if (!await ConfirmAsync("مزامنة كاملة",
+                $"هيتم طلب مزامنة كاملة من الجهاز \"{d.Label}\": يرفع أي سجلات ما اترفعتش ويعيد المحاولة في اللي فشل، في أول دورة مزامنة. الجهاز لازم يكون متصل وبنسخة حديثة من التطبيق.",
+                Color.Primary)) return;
+
+        if (await RunAsync(() => Sync.RequestResyncAsync(d.ShopId, d.DeviceId), successMessage: "تم طلب المزامنة الكاملة"))
+            await ReloadAsync();
+    }
+
+    private async Task PurgeAsync(AdminSyncDeviceDto d)
+    {
+        bool inUse = d.Status == "Active";
+        var parameters = new DialogParameters<DevicePurgeDialog> { { x => x.DeviceLabel, d.Label }, { x => x.InUse, inUse } };
+        var result = await (await DialogService.ShowAsync<DevicePurgeDialog>("تنظيف سجل الجهاز", parameters)).Result;
+        if (result is not { Canceled: false, Data: DevicePurgeChoice choice }) return;
+
+        var done = await RunAsync(() => Sync.PurgeDeviceAsync(d.ShopId, d.DeviceId, choice.KeepDays, choice.IncludePendingConflicts));
+        if (done is not null)
+        {
+            Snackbar.Add($"اتمسح {N(done.Operations)} سجل عمليات و{N(done.Conflicts)} تعارض (الأقدم من {done.KeepDays} يوم)", Severity.Success);
+            await ReloadAsync();
+        }
+    }
+
+    // ─── the shop's control ────────────────────────────────────────────────
+
+    private async Task NewInviteAsync()
+    {
+        if (_shop is not int shop) return;
+        var parameters = new DialogParameters<DeviceInviteDialog>
+        {
+            { x => x.ShopId, shop }, { x => x.ShopName, Shops.FirstOrDefault(s => s.Id == shop)?.Name ?? $"محل #{shop}" }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = true };
+        await (await DialogService.ShowAsync<DeviceInviteDialog>("كود ربط جهاز", parameters, options)).Result;
+        await LoadShopControlAsync();
+    }
+
+    private async Task RevokeInviteAsync(AdminInviteDto invite)
+    {
+        if (!await ConfirmAsync("إلغاء الكود", $"هيتم إلغاء كود الربط{(string.IsNullOrWhiteSpace(invite.Label) ? "" : $" \"{invite.Label}\"")} ولن يعمل بعد كده.")) return;
+
+        if (await RunAsync(() => Sync.RevokeInviteAsync(invite.ShopId, invite.InviteId), successMessage: "تم إلغاء الكود"))
+            await LoadShopControlAsync();
+    }
+
+    private async Task SaveLinkingAsync()
+    {
+        if (_shop is not int shop) return;
+        if (_maxDevices is int m && (m < 1 || m > 1000)) { Snackbar.Add("أقصى عدد أجهزة لازم يكون بين ١ و١٠٠٠ أو يترك فاضي", Severity.Warning); return; }
+
+        if (_policy != "Open" && !await ConfirmAsync("تغيير سياسة ربط الأجهزة",
+                _policy == "Locked"
+                    ? "هيتقفل ربط الأجهزة الجديدة للمحل ده بالكامل (الأجهزة المربوطة بالفعل تكمل عادي). هل أنت متأكد؟"
+                    : "هتتقبل أجهزة جديدة بكود منك بس، وصاحب المحل ما يقدرش يربط بالإيميل. هل أنت متأكد؟",
+                Color.Warning)) return;
+
+        var saved = await RunAsync(() => Sync.SetLinkingAsync(shop, _policy, _maxDevices), successMessage: "تم الحفظ");
+        if (saved is not null)
+        {
+            _linking = saved;
+            await ReloadAsync();
+        }
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, Color color = Color.Error)
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, title },
+            { x => x.Message, message },
+            { x => x.Color, color }
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(title, parameters);
+        var result = await dialog.Result;
+        return result is { Canceled: false };
+    }
 }

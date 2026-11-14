@@ -130,6 +130,71 @@ public sealed class AdminSyncDeviceDto
     /// <summary>Changes of the shop's other devices this one has not pulled yet (20,001+ = more than 20,000).</summary>
     public long PendingChanges { get; set; }
     public long Operations24h { get; set; }
+
+    // ─── device trust and what the admin did to it ───
+    /// <summary>Active | Blocked | Removed</summary>
+    public string Status { get; set; } = "Active";
+    /// <summary>EmailCode | AdminCode | null (linked the old way, with a shop user's password).</summary>
+    public string? LinkMethod { get; set; }
+    public bool IsTrusted { get; set; }
+    public DateTime? TrustedAt { get; set; }
+    public string? TrustedBy { get; set; }
+    public string? DisplayName { get; set; }
+    public string? AdminNote { get; set; }
+    public DateTime? RemovedAt { get; set; }
+    public string? BlockedReason { get; set; }
+    public DateTime? ResyncRequestedAt { get; set; }
+    public DateTime? ResyncDoneAt { get; set; }
+    public bool ResyncPending { get; set; }
+
+    /// <summary>The name the admin sees: the admin's own name, else the app's, else "(بدون اسم)".</summary>
+    public string Label => !string.IsNullOrWhiteSpace(DisplayName) ? DisplayName! : !string.IsNullOrWhiteSpace(DeviceName) ? DeviceName! : "(بدون اسم)";
+}
+
+// ─── managing sync devices (api/admin/sync/devices/*) ────────────────────────
+
+public sealed class AdminInviteCreatedDto
+{
+    public int InviteId { get; set; }
+    public int ShopId { get; set; }
+    /// <summary>ABCDE-12345 - shown once; the server keeps only a hash.</summary>
+    public string Code { get; set; } = string.Empty;
+    public string? DeviceType { get; set; }
+    public string? Label { get; set; }
+    public DateTime ExpiresAt { get; set; }
+}
+
+public sealed class AdminInviteDto
+{
+    public int InviteId { get; set; }
+    public int ShopId { get; set; }
+    public string? DeviceType { get; set; }
+    public string? Label { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public int FailedAttempts { get; set; }
+    public DateTime? UsedAt { get; set; }
+    public string? UsedByDeviceId { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    /// <summary>Open | Used | Revoked | Expired | Locked</summary>
+    public string Status { get; set; } = string.Empty;
+}
+
+public sealed class AdminShopLinkingDto
+{
+    public int ShopId { get; set; }
+    /// <summary>Open | AdminOnly | Locked</summary>
+    public string LinkPolicy { get; set; } = "Open";
+    public int? MaxDevices { get; set; }
+    public int Devices { get; set; }
+    public int ActiveDevices { get; set; }
+}
+
+public sealed class AdminPurgeDeviceResultDto
+{
+    public int Operations { get; set; }
+    public int Conflicts { get; set; }
+    public int KeepDays { get; set; }
 }
 
 // ─── change feed ────────────────────────────────────────────────────────────

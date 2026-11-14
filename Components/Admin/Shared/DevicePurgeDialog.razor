@@ -1,0 +1,48 @@
+@* What to delete from a device's sync history: how old it must be and whether unresolved conflicts go too. Never the shop's records. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6" Class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.CleaningServices" Color="Color.Error" />
+            تنظيف سجل مزامنة الجهاز
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Class="mb-2">
+            هيتمسح سجل العمليات والتعارضات الخاصة بالجهاز <b>@DeviceLabel</b> على السيرفر لحد الفترة اللي تحددها. بيانات المحل نفسها
+            (المنتجات والفواتير والمخزون وسجل التغييرات) <b>ما بتتمسحش</b>.
+        </MudText>
+        @if (InUse)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                الجهاز لسه بيزامن، فبيفضل محتفظ بآخر @MinKeepDays أيام على الأقل (علشان لو رفع عملية تاني ما تتسجلش مرتين). للمسح الكامل: احظر الجهاز أو
+                أزله الأول.
+            </MudAlert>
+        }
+        <MudNumericField T="int" @bind-Value="_keepDays" Min="@(InUse ? MinKeepDays : 0)" Max="3650" Label="احتفظ بآخر (يوم)" Variant="Variant.Outlined" Class="mb-3" />
+        <MudCheckBox T="bool" @bind-Value="_includePending" Label="امسح التعارضات المعلّقة (اللي لسه ما اتحلتش) كمان" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">إلغاء</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Confirm">تنظيف</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int MinKeepDays = 7;
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string DeviceLabel { get; set; } = string.Empty;
+
+    /// <summary>The device still syncs (not blocked, not removed): the server keeps at least a week for it.</summary>
+    [Parameter] public bool InUse { get; set; }
+
+    private int _keepDays;
+    private bool _includePending;
+
+    protected override void OnInitialized() => _keepDays = InUse ? 30 : 0;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(new DevicePurgeChoice(Math.Max(_keepDays, InUse ? MinKeepDays : 0), _includePending)));
+}
