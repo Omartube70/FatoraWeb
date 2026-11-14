@@ -34,6 +34,18 @@ public static class AdminLabels
         ["SyncDeviceDisabled"] = "إيقاف جهاز مزامنة",
         ["SyncDeviceEnabled"] = "تشغيل جهاز مزامنة",
         ["SyncBootstrap"] = "تهيئة مستخدمي المحل",
+        ["SyncDeviceLinked"] = "ربط جهاز بالإيميل أو بكود",
+        ["SyncTrustedSignIn"] = "دخول جهاز موثوق",
+        ["SyncDeviceRenamed"] = "تغيير اسم جهاز مزامنة",
+        ["SyncDeviceTrustRevoked"] = "تسجيل خروج جهاز مزامنة",
+        ["SyncDeviceRemoved"] = "إزالة جهاز من المزامنة",
+        ["SyncDeviceForgotten"] = "نسيان جهاز مزامنة محذوف",
+        ["SyncDeviceResyncRequested"] = "طلب مزامنة كاملة من جهاز",
+        ["SyncDevicePurged"] = "تنظيف سجل مزامنة جهاز",
+        ["SyncInviteCreated"] = "إنشاء كود ربط جهاز",
+        ["SyncInviteRevoked"] = "إلغاء كود ربط جهاز",
+        ["SyncLinkPolicyChanged"] = "تغيير سياسة ربط الأجهزة للمحل",
+        ["SyncLinkRefused"] = "رفض ربط جهاز",
         ["DeleteClient"] = "حذف عميل نهائيًا",
         ["DeleteLicense"] = "حذف ترخيص نهائيًا",
         ["DeleteActivation"] = "حذف تفعيل جهاز نهائيًا",
@@ -45,11 +57,14 @@ public static class AdminLabels
     public static string ActionTone(string action) => action switch
     {
         "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled"
-            or "DeleteClient" or "DeleteLicense" or "DeleteActivation" => "rose",
-        "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent" => "amber",
+            or "DeleteClient" or "DeleteLicense" or "DeleteActivation"
+            or "SyncDeviceRemoved" or "SyncDeviceForgotten" or "SyncDeviceTrustRevoked" or "SyncLinkRefused" => "rose",
+        "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent"
+            or "SyncDevicePurged" or "SyncLinkPolicyChanged" or "SyncDeviceResyncRequested" or "SyncInviteRevoked" => "amber",
         "UnblockClient" or "ActivateLicense" or "ActivateDevice" or "CreatePlan" or "RenewLicense"
-            or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister" => "teal",
-        "AdminLogin" or "SyncUserLogin" => "sky",
+            or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister"
+            or "SyncDeviceLinked" or "SyncInviteCreated" or "SyncDeviceRenamed" => "teal",
+        "AdminLogin" or "SyncUserLogin" or "SyncTrustedSignIn" => "sky",
         _ => "violet"
     };
 

@@ -1,0 +1,114 @@
+@* Makes a one-time code for a new sync device and shows it ONCE (the server keeps only a hash of it). *@
+@inject SyncAdminService Sync
+@inject ISnackbar Snackbar
+@inject IJSRuntime Js
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6" Class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.VpnKey" Color="Color.Primary" />
+            كود ربط جهاز جديد — @ShopName
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_created is null)
+        {
+            <MudText Class="mb-3">
+                الكود بيخلّي جهاز جديد (كمبيوتر أو موبايل) يتربط بمزامنة المحل من غير الإيميل ومن غير يوزر وباسورد. الكود يشتغل مرة واحدة بس.
+            </MudText>
+            <MudSelect T="string" @bind-Value="_type" Label="نوع الجهاز" Variant="Variant.Outlined" Class="mb-3">
+                <MudSelectItem T="string" Value="@("")">أي جهاز</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Desktop")">ويندوز</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Mobile")">موبايل</MudSelectItem>
+            </MudSelect>
+            <MudTextField @bind-Value="_label" Label="اسم الجهاز (للتذكير)" Variant="Variant.Outlined" Class="mb-3" MaxLength="100"
+                          HelperText="مثال: موبايل المدير، كاشير ٢" />
+            <MudNumericField T="int" @bind-Value="_hours" Min="1" Max="168" Label="صلاحية الكود (ساعات)" Variant="Variant.Outlined"
+                             HelperText="من ساعة لحد ٧ أيام (١٦٨ ساعة)" />
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                انسخ الكود دلوقتي — مش هيظهر تاني. اللي يعرفه يقدر يربط جهاز بالمحل.
+            </MudAlert>
+            <div class="d-flex align-center justify-center gap-2 my-4">
+                <MudText Typo="Typo.h3" Style="letter-spacing:.12em;direction:ltr;font-family:monospace">@_created.Code</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" aria-label="نسخ" OnClick="CopyAsync" />
+            </div>
+            <MudText Typo="Typo.body2" Align="Align.Center">
+                صالح لحد @_created.ExpiresAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                @(string.IsNullOrWhiteSpace(_created.Label) ? "" : $"• {_created.Label}")
+                • @(_created.DeviceType switch { "Desktop" => "ويندوز", "Mobile" => "موبايل", _ => "أي جهاز" })
+            </MudText>
+            <MudText Typo="Typo.caption" Class="mt-3 d-block">
+                على الجهاز الجديد: إعدادات المزامنة ← تفعيل المزامنة ← اختار "عندي كود من الإدارة" واكتب الكود.
+            </MudText>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_created is null)
+        {
+            <MudButton OnClick="Cancel" Disabled="_busy">إلغاء</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CreateAsync" Disabled="_busy">
+                @if (_busy)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                }
+                إنشاء الكود
+            </MudButton>
+        }
+        else
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Done">تم</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired] public int ShopId { get; set; }
+    [Parameter] public string ShopName { get; set; } = string.Empty;
+
+    private string _type = string.Empty;
+    private string? _label;
+    private int _hours = 24;
+    private bool _busy;
+    private AdminInviteCreatedDto? _created;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Done() => MudDialog.Close(DialogResult.Ok(true));
+
+    private async Task CreateAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            _created = await Sync.CreateInviteAsync(ShopId, string.IsNullOrEmpty(_type) ? null : _type, string.IsNullOrWhiteSpace(_label) ? null : _label.Trim(), _hours);
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        if (_created is null) return;
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", _created.Code);
+            Snackbar.Add("تم نسخ الكود", Severity.Success);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException)
+        {
+            Snackbar.Add("تعذر النسخ تلقائيًا — انسخ الكود يدويًا", Severity.Warning);
+        }
+    }
+}

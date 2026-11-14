@@ -17,8 +17,53 @@ public class SyncAdminService : ApiServiceBase
     public Task<AdminSyncOverviewDto> GetOverviewAsync(int tzOffsetMinutes, CancellationToken ct = default)
         => GetAsync<AdminSyncOverviewDto>(Url("overview", ("tzOffsetMinutes", tzOffsetMinutes)), ct);
 
-    public Task<AdminSyncPageDto<AdminSyncDeviceDto>> GetDevicesAsync(int? shopId, string? deviceType, bool? isActive, int page, int pageSize, CancellationToken ct = default)
-        => GetAsync<AdminSyncPageDto<AdminSyncDeviceDto>>(Url("devices/status", ("shopId", shopId), ("deviceType", deviceType), ("isActive", isActive), ("page", page), ("pageSize", pageSize)), ct);
+    public Task<AdminSyncPageDto<AdminSyncDeviceDto>> GetDevicesAsync(int? shopId, string? deviceType, bool? isActive, int page, int pageSize, bool includeRemoved = false, CancellationToken ct = default)
+        => GetAsync<AdminSyncPageDto<AdminSyncDeviceDto>>(Url("devices/status", ("shopId", shopId), ("deviceType", deviceType), ("isActive", isActive),
+            ("includeRemoved", includeRemoved ? true : null), ("page", page), ("pageSize", pageSize)), ct);
+
+    // ─── managing a shop's sync devices (api/admin/sync/devices/*; every change is audit-logged by the server) ───
+
+    public Task RenameDeviceAsync(int shopId, string deviceId, string? displayName, string? adminNote, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/rename", new { shopId, deviceId, displayName, adminNote }, ct);
+
+    public Task BlockDeviceAsync(int shopId, string deviceId, string? reason, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/block", new { shopId, deviceId, reason }, ct);
+
+    public Task UnblockDeviceAsync(int shopId, string deviceId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/unblock", new { shopId, deviceId }, ct);
+
+    /// <summary>Erases the device's secret: it has to link again.</summary>
+    public Task RevokeDeviceTrustAsync(int shopId, string deviceId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/revoke-trust", new { shopId, deviceId, confirm = true }, ct);
+
+    public Task RemoveDeviceAsync(int shopId, string deviceId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/remove", new { shopId, deviceId, confirm = true }, ct);
+
+    /// <summary>Deletes a removed device's row for good.</summary>
+    public Task ForgetDeviceAsync(int shopId, string deviceId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/forget", new { shopId, deviceId, confirm = true }, ct);
+
+    public Task RequestResyncAsync(int shopId, string deviceId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/resync", new { shopId, deviceId }, ct);
+
+    public Task<AdminPurgeDeviceResultDto> PurgeDeviceAsync(int shopId, string deviceId, int? keepDays, bool includePendingConflicts, CancellationToken ct = default)
+        => PostAsync<AdminPurgeDeviceResultDto>("api/admin/sync/devices/purge", new { shopId, deviceId, keepDays, includePendingConflicts, confirm = true }, ct);
+
+    public Task<List<AdminInviteDto>> GetInvitesAsync(int? shopId, bool includeClosed, CancellationToken ct = default)
+        => GetAsync<List<AdminInviteDto>>(Url("devices/invites", ("shopId", shopId), ("includeClosed", includeClosed ? true : null)), ct);
+
+    /// <summary>Makes a one-time code for a new device. The answer carries the code: it is shown once.</summary>
+    public Task<AdminInviteCreatedDto> CreateInviteAsync(int shopId, string? deviceType, string? label, int? validHours, CancellationToken ct = default)
+        => PostAsync<AdminInviteCreatedDto>("api/admin/sync/devices/invites", new { shopId, deviceType, label, validHours }, ct);
+
+    public Task RevokeInviteAsync(int shopId, int inviteId, CancellationToken ct = default)
+        => PostAsync("api/admin/sync/devices/invites/revoke", new { shopId, inviteId }, ct);
+
+    public Task<AdminShopLinkingDto> GetLinkingAsync(int shopId, CancellationToken ct = default)
+        => GetAsync<AdminShopLinkingDto>($"api/admin/sync/devices/linking/{shopId}", ct);
+
+    public Task<AdminShopLinkingDto> SetLinkingAsync(int shopId, string linkPolicy, int? maxDevices, CancellationToken ct = default)
+        => PostAsync<AdminShopLinkingDto>("api/admin/sync/devices/linking", new { shopId, linkPolicy, maxDevices, confirm = true }, ct);
 
     public Task<AdminSyncPageDto<AdminSyncChangeDto>> GetChangesAsync(int? shopId, string? deviceId, string? entityType, string? operation,
         DateTime? fromUtc, DateTime? toUtc, int page, int pageSize, CancellationToken ct = default)
