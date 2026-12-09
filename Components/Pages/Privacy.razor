@@ -1,0 +1,121 @@
+@page "/privacy"
+@inherits FxComponentBase
+
+<PageTitle>@T("سياسة الخصوصية | فاتورة POS", "Privacy Policy | Fatora POS")</PageTitle>
+
+@* This page is the privacy policy link given to the app stores. It describes what the apps and the license / sync server really
+   do: change it together with any change to the data they send. *@
+<section class="fx-section fx-legal">
+    <div class="fx-container fx-container--narrow">
+        @if (Ar)
+        {
+            <h1>سياسة الخصوصية</h1>
+            <p class="fx-legal__date">آخر تحديث: 9 ديسمبر 2026</p>
+            <p>توضح هذه الصفحة البيانات التي تتعامل معها تطبيقات فاتورة (الموبايل والكمبيوتر) وهذا الموقع، ولماذا. فاتورة نظام نقاط بيع ومخزون للمحلات.</p>
+
+            <h2>1. بيانات محلك تبقى على جهازك</h2>
+            <p>المنتجات والفواتير والعملاء والموردين والمدفوعات والمصروفات والموظفين والتقارير تُحفظ في قاعدة بيانات على موبايلك أو الكمبيوتر داخل محلك. لا نطّلع عليها إلا إذا شغّلت المزامنة أو أرسلتها لنا بنفسك لطلب الدعم.</p>
+            <p>صور المنتجات تبقى على الجهاز ولا تُرفع إلى سيرفراتنا. النسخ الاحتياطية ملفات تُحفظ في المكان الذي تختاره، ولا تخرج منه إلا إذا شاركتها أنت.</p>
+
+            <h2>2. البيانات التي تصل إلى سيرفراتنا</h2>
+            <ul>
+                <li><strong>التسجيل والتجربة المجانية:</strong> الاسم واسم النشاط ورقم الهاتف، والبريد الإلكتروني والعنوان والملاحظات إذا كتبتها.</li>
+                <li><strong>الترخيص والجهاز:</strong> كود الترخيص، ومعرّف للجهاز (في الموبايل رقم عشوائي ينشئه التطبيق، وفي الكمبيوتر رقم مستخرج من مكوناته)، واسم الجهاز ونظام التشغيل وإصدار التطبيق ووقت آخر استخدام.</li>
+                <li><strong>تسجيل الدخول:</strong> اسم المستخدم الذي سجّل الدخول والجهاز وإصدار التطبيق والوقت وعنوان IP. لا تُرسل كلمة السر إلى سيرفر التراخيص.</li>
+                <li><strong>أكواد التأكيد:</strong> بريدك الإلكتروني لإرسال كود يُستخدم مرة واحدة.</li>
+                <li><strong>المزامنة</strong> (فقط إذا كانت نسختك تشملها وشغّلتها): بيانات المحل مثل المنتجات وحركات المخزون والفواتير والعملاء والموردين وحسابات الموظفين تُنقل بين أجهزتك عبر سيرفرنا باتصال مشفّر (HTTPS). كلمات سر الموظفين لا تُرسل كنص عادي، بل بصيغة مشفّرة (hash). وإذا استخدمت سيرفر مزامنة مثبتًا داخل محلك فتبقى هذه البيانات عليه.</li>
+            </ul>
+
+            <h2>3. لماذا نستخدمها</h2>
+            <p>لتفعيل الترخيص والتأكد منه، وتقديم التجربة المجانية مرة واحدة، والمزامنة بين أجهزتك، والدعم الفني، ومنع إساءة الاستخدام. لا نبيع بياناتك، ولا نعرض إعلانات، ولا نستخدم أدوات تتبع أو تحليلات داخل التطبيقات.</p>
+
+            <h2>4. أذونات الجهاز</h2>
+            <ul>
+                <li><strong>الكاميرا:</strong> لقراءة الباركود وتصوير المنتجات.</li>
+                <li><strong>الصور والملفات:</strong> لاختيار صورة منتج، واستيراد ملفات Excel أو فواتير، وحفظ النسخ الاحتياطية.</li>
+                <li><strong>البلوتوث:</strong> للطباعة على طابعة الإيصالات والباركود.</li>
+                <li><strong>الإشعارات:</strong> لتنبيهات تظهر على جهازك.</li>
+            </ul>
+            <p>في أندرويد تتم قراءة الباركود بمكتبة Google ML Kit: الصورة تُعالج على الجهاز، وقد ترسل المكتبة إلى Google بيانات تشخيصية تقنية.</p>
+
+            <h2>5. من يتعامل مع البيانات غيرنا</h2>
+            <p>شركة الاستضافة التي تعمل عليها سيرفراتنا، وخدمة البريد التي ترسل أكواد التأكيد. تطبيق الكمبيوتر يتصل بـ GitHub للبحث عن التحديثات. وقد نفصح عن بيانات إذا ألزمنا القانون.</p>
+
+            <h2>6. الموقع</h2>
+            <p>يحفظ الموقع في متصفحك اختيارك للغة (cookie) وللوضع الداكن أو الفاتح. لا توجد ملفات تتبع إعلانية أو تحليلية. الخطوط تُحمّل من Google Fonts والفيديوهات من YouTube (وضع الخصوصية المحسّن)، وهما يستقبلان عنوان IP الخاص بك مثل أي موقع.</p>
+
+            <h2>7. مدة الاحتفاظ وحذف البيانات</h2>
+            <p>نحتفظ ببيانات الحساب والترخيص ما دام حسابك قائمًا. يمكنك طلب حذف حسابك وبياناته من سيرفراتنا بمراسلتنا، وننفذ ذلك خلال 30 يومًا، باستثناء ما يلزمنا القانون بالاحتفاظ به مثل سجلات البيع والفوترة.</p>
+            <p>البيانات التي على أجهزتك ملكك: تحذفها بإعادة ضبط المصنع داخل البرنامج (للمدير)، أو بحذف تطبيق الموبايل.</p>
+
+            <h2>8. بيانات عملائك</h2>
+            <p>صاحب المحل مسؤول عن بيانات عملائه ومورديه وموظفيه التي يدخلها في البرنامج. نحن نعالجها فقط لتقديم الخدمة.</p>
+
+            <h2>9. حقوقك والأمان</h2>
+            <p>يمكنك طلب نسخة من بياناتك التي لدينا أو تصحيحها أو حذفها. نتخذ إجراءات مناسبة لحمايتها، مع العلم أنه لا يوجد نظام آمن بنسبة 100%. البرنامج موجه للأنشطة التجارية وليس للأطفال دون 13 عامًا.</p>
+
+            <h2>10. التعديلات</h2>
+            <p>إذا غيّرنا هذه السياسة ننشر النسخة الجديدة هنا مع تاريخ التحديث.</p>
+
+            <h2>11. تواصل معنا</h2>
+            <p>واتساب: <a href="@SiteInfo.WhatsApp("مرحباً، عندي سؤال عن الخصوصية")" target="_blank" rel="noopener" dir="ltr">@SiteInfo.WhatsAppDisplay</a></p>
+
+            <p class="fx-legal__home"><a href="/">العودة للصفحة الرئيسية</a></p>
+        }
+        else
+        {
+            <h1>Privacy Policy</h1>
+            <p class="fx-legal__date">Last updated: 9 December 2026</p>
+            <p>This page explains what data the Fatora apps (mobile and computer) and this website handle, and why. Fatora is a point of sale and inventory system for shops.</p>
+
+            <h2>1. Your shop's data stays on your device</h2>
+            <p>Products, invoices, customers, suppliers, payments, expenses, staff and reports are stored in a database on your phone or on a computer in your shop. We do not see them unless you turn on sync or send them to us yourself when asking for support.</p>
+            <p>Product photos stay on the device and are not uploaded to our servers. Backups are files saved where you choose, and they leave that place only if you share them.</p>
+
+            <h2>2. Data that reaches our servers</h2>
+            <ul>
+                <li><strong>Registration and free trial:</strong> your name, business name and phone number, plus your email address, address and notes if you enter them.</li>
+                <li><strong>License and device:</strong> the license key, a device identifier (on a phone, a random number the app creates; on a computer, a number made from its hardware), the device name, operating system, app version and time of last use.</li>
+                <li><strong>Sign-ins:</strong> the username that signed in, the device, app version, time and IP address. Passwords are not sent to the license server.</li>
+                <li><strong>Verification codes:</strong> your email address, to send you a one-time code.</li>
+                <li><strong>Sync</strong> (only if your edition includes it and you turn it on): shop data such as products, stock movements, invoices, customers, suppliers and staff accounts moves between your own devices through our server over an encrypted (HTTPS) connection. Staff passwords are never sent as plain text, only as a hash. If you use a sync server installed inside your shop, this data stays on it.</li>
+            </ul>
+
+            <h2>3. Why we use it</h2>
+            <p>To activate and check your license, give the free trial once, sync your devices, provide support and prevent misuse. We do not sell your data, show ads, or use tracking or analytics tools in the apps.</p>
+
+            <h2>4. Device permissions</h2>
+            <ul>
+                <li><strong>Camera:</strong> to scan barcodes and take product photos.</li>
+                <li><strong>Photos and files:</strong> to pick a product photo, import Excel files or invoices, and save backups.</li>
+                <li><strong>Bluetooth:</strong> to print on receipt and label printers.</li>
+                <li><strong>Notifications:</strong> for alerts shown on your device.</li>
+            </ul>
+            <p>On Android, barcodes are read with Google ML Kit: the image is processed on the device, and the library may send technical diagnostics to Google.</p>
+
+            <h2>5. Others who handle data</h2>
+            <p>The hosting company our servers run on, and the email service that sends verification codes. The computer app contacts GitHub to look for updates. We may disclose data when the law requires it.</p>
+
+            <h2>6. This website</h2>
+            <p>The website remembers your language (a cookie) and your light or dark choice in your browser. It has no advertising or analytics cookies. Fonts are loaded from Google Fonts and videos from YouTube (privacy-enhanced mode); both receive your IP address, as with any website.</p>
+
+            <h2>7. Retention and deletion</h2>
+            <p>We keep account and license data while your account exists. You can ask us to delete your account and its data from our servers by messaging us, and we do it within 30 days, except what the law requires us to keep, such as sales and billing records.</p>
+            <p>The data on your devices is yours: delete it with the factory reset inside the app (administrator only), or by uninstalling the mobile app.</p>
+
+            <h2>8. Your customers' data</h2>
+            <p>The shop owner is responsible for the personal data of customers, suppliers and staff they enter into the app. We process it only to provide the service.</p>
+
+            <h2>9. Your rights and security</h2>
+            <p>You can ask for a copy of the data we hold about you, or ask us to correct or delete it. We take reasonable steps to protect it, but no system is 100% secure. The apps are for businesses and are not directed at children under 13.</p>
+
+            <h2>10. Changes</h2>
+            <p>If we change this policy, we publish the new version here with its date.</p>
+
+            <h2>11. Contact</h2>
+            <p>WhatsApp: <a href="@SiteInfo.WhatsApp("Hi, I have a privacy question")" target="_blank" rel="noopener">@SiteInfo.WhatsAppDisplay</a></p>
+
+            <p class="fx-legal__home"><a href="/">Back to the home page</a></p>
+        }
+    </div>
+</section>

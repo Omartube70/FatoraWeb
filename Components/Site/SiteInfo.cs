@@ -26,7 +26,11 @@ public static class SiteLanguage
         => string.Equals(value, English, StringComparison.OrdinalIgnoreCase) ? English : Arabic;
 
     public static string FromRequest(HttpContext? context)
-        => Normalize(context?.Request.Cookies[CookieName]);
+    {
+        // ?lang=en|ar wins over the cookie, so a link can open a page in a given language (the stores' privacy policy link).
+        var asked = context?.Request.Query["lang"].ToString();
+        return Normalize(string.IsNullOrEmpty(asked) ? context?.Request.Cookies[CookieName] : asked);
+    }
 
     public static string DirectionOf(string lang) => lang == English ? "ltr" : "rtl";
 }
