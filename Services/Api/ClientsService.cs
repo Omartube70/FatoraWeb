@@ -19,6 +19,10 @@ public class ClientsService : ApiServiceBase
     public Task<ClientDto> UpdateAsync(int id, UpdateClientRequest request, CancellationToken ct = default)
         => PutAsync<ClientDto>($"api/admin/Clients/{id}", request, ct);
 
+    /// <summary>Dismisses the shop's request to delete its account: the account is kept.</summary>
+    public Task DismissDeletionRequestAsync(int id, CancellationToken ct = default)
+        => DeleteRequestAsync($"api/admin/Clients/{id}/deletion-request", ct);
+
     public Task BlockAsync(int id, CancellationToken ct = default)
         => PostAsync($"api/admin/Clients/{id}/block", null, ct);
 

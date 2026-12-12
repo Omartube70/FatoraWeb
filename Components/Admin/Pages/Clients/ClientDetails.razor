@@ -28,6 +28,15 @@ else
         </div>
     </div>
 
+    @if (_client.DeletionRequestedAt is { } askedAt)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">
+            هذا العميل طلب حذف حسابه من داخل التطبيق يوم @DateFmt.FormatDate(askedAt). نفّذ الطلب قبل @DateFmt.FormatDate(askedAt.AddDays(30))
+            بزر «حذف العميل نهائيًا» (سيُحذف معه كل ما زامنه على السيرفر)، أو أغلق الطلب إذا تراجع العميل.
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" Size="Size.Small" OnClick="DismissDeletionAsync">إغلاق الطلب والإبقاء على الحساب</MudButton>
+        </MudAlert>
+    }
+
     <MudGrid Class="mb-4">
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-4" Elevation="1">
@@ -114,13 +123,19 @@ else
 
     private string GetPlanName(int planId) => _plans.FirstOrDefault(p => p.PlanId == planId)?.Name ?? $"#{planId}";
 
+    private async Task DismissDeletionAsync()
+    {
+        var ok = await RunAsync(() => ClientsApi.DismissDeletionRequestAsync(ClientId), successMessage: "تم إغلاق طلب الحذف");
+        if (ok && _client is not null) _client.DeletionRequestedAt = null;
+    }
+
     /// <summary>Removes the client for good with its licenses and their devices (blocking only switches it off), then goes back to the list.</summary>
     private async Task DeleteClientAsync()
     {
         var parameters = new DialogParameters<ConfirmDialog>
         {
             { x => x.Title, "حذف العميل نهائيًا" },
-            { x => x.Message, $"سيتم حذف العميل \"{_client?.BusinessName}\" نهائيًا مع كل تراخيصه ({_licenses.Count}) وأجهزته المفعّلة وسجل دخولها. هذا مختلف عن الحظر ولا يمكن التراجع عنه. هل أنت متأكد؟" },
+            { x => x.Message, $"سيتم حذف العميل \"{_client?.BusinessName}\" نهائيًا مع كل تراخيصه ({_licenses.Count}) وأجهزته المفعّلة وسجل دخولها.{(_client?.DeletionRequestedAt is null ? "" : " العميل طلب حذف حسابه، لذلك ستُحذف بيانات المزامنة الخاصة به أيضًا.")} هذا مختلف عن الحظر ولا يمكن التراجع عنه. هل أنت متأكد؟" },
             { x => x.Color, Color.Error }
         };
         var dialog = await DialogService.ShowAsync<ConfirmDialog>("حذف العميل نهائيًا", parameters);

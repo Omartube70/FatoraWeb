@@ -70,6 +70,17 @@
             </div>
         }
 
+        @if (_deletionRequests > 0)
+        {
+            <div class="ad-banner">
+                <FxIcon Path="@Icons.Material.Filled.Warning" />
+                <div>
+                    <strong>طلبات حذف حسابات: @_deletionRequests.</strong>
+                    العميل ينتظر الحذف خلال 30 يومًا من طلبه — <a href="/admin/clients">افتح العملاء</a>.
+                </div>
+            </div>
+        }
+
         var d = _d;
 
         <section class="ad-kpis" aria-label="مؤشرات رئيسية">
@@ -571,6 +582,7 @@
     private AdminDashboardDto? _d;
     private AdminSyncOverviewDto? _sync;
     private string? _syncError;
+    private int _deletionRequests;
     private bool _loading = true;
     private bool _failed;
     private string? _error;
@@ -661,6 +673,7 @@
             _failed = false;
             _error = null;
             await LoadSyncAsync(tz);
+            await LoadDeletionRequestsAsync();
             _updatedAt = DateTime.UtcNow;
             BuildSeries(_d);
         }
@@ -693,6 +706,19 @@
         {
             if (ex.StatusCode is 401 or 403) { HandleError(ex); return; }
             _syncError = ex.Message;
+        }
+    }
+
+    /// <summary>Accounts waiting to be deleted. Only a reminder: a failure leaves the last count.</summary>
+    private async Task LoadDeletionRequestsAsync()
+    {
+        try
+        {
+            _deletionRequests = (await ClientsApi.GetAllAsync()).Count(c => c.DeletionRequestedAt is not null);
+        }
+        catch (ApiException ex)
+        {
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
         }
     }
 

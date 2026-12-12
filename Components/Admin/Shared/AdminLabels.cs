@@ -49,6 +49,8 @@ public static class AdminLabels
         ["DeleteClient"] = "حذف عميل نهائيًا",
         ["DeleteLicense"] = "حذف ترخيص نهائيًا",
         ["DeleteActivation"] = "حذف تفعيل جهاز نهائيًا",
+        ["AccountDeletionRequested"] = "طلب حذف حساب من التطبيق",
+        ["AccountDeletionDismissed"] = "إغلاق طلب حذف حساب",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;
@@ -57,7 +59,7 @@ public static class AdminLabels
     public static string ActionTone(string action) => action switch
     {
         "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled"
-            or "DeleteClient" or "DeleteLicense" or "DeleteActivation"
+            or "DeleteClient" or "DeleteLicense" or "DeleteActivation" or "AccountDeletionRequested"
             or "SyncDeviceRemoved" or "SyncDeviceForgotten" or "SyncDeviceTrustRevoked" or "SyncLinkRefused" => "rose",
         "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent"
             or "SyncDevicePurged" or "SyncLinkPolicyChanged" or "SyncDeviceResyncRequested" or "SyncInviteRevoked" => "amber",

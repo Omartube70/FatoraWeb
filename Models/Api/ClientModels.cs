@@ -12,6 +12,8 @@ public class ClientDto
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    /// <summary>Set when the shop asked from the app for its account to be deleted.</summary>
+    public DateTime? DeletionRequestedAt { get; set; }
 }
 
 public class CreateClientRequest

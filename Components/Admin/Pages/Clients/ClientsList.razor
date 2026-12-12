@@ -31,6 +31,13 @@ else if (_clients.Count == 0)
 }
 else
 {
+    @if (_clients.Count(c => c.DeletionRequestedAt is not null) is > 0 and var asked)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            @asked من العملاء طلبوا حذف حساباتهم من داخل التطبيق (ظاهرين أول القائمة). افتح العميل لتنفيذ الحذف خلال 30 يومًا من الطلب.
+        </MudAlert>
+    }
+
     <MudDataGrid Items="@_clients" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter"
                  Hideable="true" Groupable="false" Elevation="1">
         <ToolBarContent>
@@ -45,6 +52,10 @@ else
             <TemplateColumn Title="الحالة" Sortable="false">
                 <CellTemplate>
                     <StatusBadge Status="@context.Item.Status" />
+                    @if (context.Item.DeletionRequestedAt is not null)
+                    {
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">طلب حذف</MudChip>
+                    }
                 </CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="الإجراءات" Sortable="false" Filterable="false">
@@ -85,7 +96,7 @@ else
         _loading = true;
         try
         {
-            _clients = await ClientsApi.GetAllAsync();
+            _clients = (await ClientsApi.GetAllAsync()).OrderByDescending(c => c.DeletionRequestedAt is not null).ToList();
             _loadFailed = false;
         }
         catch (ApiException ex)
@@ -149,6 +160,7 @@ else
     {
         var confirmed = await ConfirmAsync("حذف العميل نهائيًا",
             $"سيتم حذف العميل \"{client.BusinessName}\" نهائيًا مع كل تراخيصه وأجهزته المفعّلة وسجل دخولها. " +
+            (client.DeletionRequestedAt is null ? "" : "العميل طلب حذف حسابه، لذلك ستُحذف بيانات المزامنة الخاصة به أيضًا. ") +
             "هذا مختلف عن الحظر ولا يمكن التراجع عنه. هل أنت متأكد؟");
         if (!confirmed) return;
 
