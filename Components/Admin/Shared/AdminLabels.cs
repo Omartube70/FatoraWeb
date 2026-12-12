@@ -51,6 +51,9 @@ public static class AdminLabels
         ["DeleteActivation"] = "حذف تفعيل جهاز نهائيًا",
         ["AccountDeletionRequested"] = "طلب حذف حساب من التطبيق",
         ["AccountDeletionDismissed"] = "إغلاق طلب حذف حساب",
+        ["SupportPaymentAdded"] = "دفعة دعم فني",
+        ["SupportPaymentDeleted"] = "حذف دفعة دعم فني",
+        ["SupportPriceChanged"] = "تغيير سعر الدعم الفني",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;

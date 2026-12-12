@@ -1,0 +1,23 @@
+@using Fatora.Models.Api
+
+@* The state of a client's yearly support, as a chip. *@
+@if (Client.SupportUntil is not { } until)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Default">غير محدد</MudChip>
+}
+else if (until.Date < DateTime.UtcNow.Date)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Error">@(Client.SupportMandatory ? "منتهي - مقفول" : "منتهي - بدون تحديثات")</MudChip>
+}
+else if ((until.Date - DateTime.UtcNow.Date).TotalDays <= 30)
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Warning">قرب ينتهي</MudChip>
+}
+else
+{
+    <MudChip T="string" Size="Size.Small" Color="Color.Success">ساري</MudChip>
+}
+
+@code {
+    [Parameter, EditorRequired] public ClientDto Client { get; set; } = default!;
+}

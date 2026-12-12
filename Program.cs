@@ -53,6 +53,11 @@ builder.Services.AddHttpClient<ClientsService>(client =>
     client.BaseAddress = new Uri(apiBaseUrl);
 });
 
+builder.Services.AddHttpClient<SupportService>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
+
 builder.Services.AddHttpClient<PlansService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);

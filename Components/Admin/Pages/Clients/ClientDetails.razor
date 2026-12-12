@@ -5,6 +5,7 @@
 @inject ClientsService ClientsApi
 @inject LicensesService LicensesApi
 @inject PlansService PlansApi
+@inject SupportService SupportApi
 @inject IDialogService DialogService
 @inject DateService DateFmt
 
@@ -41,6 +42,7 @@ else
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-4" Elevation="1">
                 <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">بيانات العميل</MudText>
+                <MudText><b>كود العميل:</b> @_client.ClientId</MudText>
                 <MudText><b>الاسم:</b> @_client.ClientName</MudText>
                 <MudText><b>النشاط التجاري:</b> @_client.BusinessName</MudText>
                 <MudText><b>تاريخ الإنشاء:</b> @DateFmt.FormatDate(_client.CreatedAt)</MudText>
@@ -62,6 +64,61 @@ else
         </MudItem>
     </MudGrid>
 
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
+            <MudText Typo="Typo.h6">الدعم الفني</MudText>
+            <div class="d-flex align-center gap-2">
+                <SupportBadge Client="_client" />
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Edit" OnClick="EditClientAsync">تعديل بيانات العميل والدعم</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Payments" OnClick="AddPaymentAsync">تسجيل دفعة دعم</MudButton>
+            </div>
+        </div>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>سعر بيع السيستم:</b> @(_client.SalePrice?.ToString("0.##") ?? "—")</MudText></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>سعر الدعم السنوي:</b> @((_client.SupportPrice ?? _defaultPrice).ToString("0.##"))</MudText></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>النوع:</b> @(_client.SupportMandatory ? "إجباري" : "اختياري")</MudText></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>ساري حتى:</b> @(_client.SupportUntil?.ToString("yyyy/MM/dd") ?? "غير محدد")</MudText></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>التحديثات:</b> @(_client.UpdatesEnabled && !_client.SupportLapsed ? "بتوصله" : "متوقفة")</MudText></MudItem>
+            <MudItem xs="12" sm="6" md="4"><MudText><b>إجمالي مدفوعات الدعم:</b> @_payments.Sum(p => p.Amount).ToString("0.##")</MudText></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">سجل مدفوعات الدعم الفني</MudText>
+        @if (_supportError is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true">تعذر تحميل بيانات الدعم (تأكد إن السيرفر الجديد منشور): @_supportError</MudAlert>
+        }
+        else if (_payments.Count == 0)
+        {
+            <MudText Color="Color.Secondary">لا يوجد مدفوعات مسجلة</MudText>
+        }
+        else
+        {
+            <MudTable Items="@_payments" Dense="true" Hover="true" RowsPerPage="int.MaxValue">
+                <HeaderContent>
+                    <MudTh>تاريخ الدفع</MudTh>
+                    <MudTh>المبلغ</MudTh>
+                    <MudTh>السنين</MudTh>
+                    <MudTh>الفترة المدفوعة</MudTh>
+                    <MudTh>ملاحظات</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="تاريخ الدفع">@context.PaidAt.ToString("yyyy/MM/dd")</MudTd>
+                    <MudTd DataLabel="المبلغ">@context.Amount.ToString("0.##")</MudTd>
+                    <MudTd DataLabel="السنين">@context.Years</MudTd>
+                    <MudTd DataLabel="الفترة المدفوعة">@context.PeriodStart.ToString("yyyy/MM/dd") — @context.PeriodEnd.ToString("yyyy/MM/dd")</MudTd>
+                    <MudTd DataLabel="ملاحظات">@context.Notes</MudTd>
+                    <MudTd>
+                        @if (context.PaymentId == _payments.Max(p => p.PaymentId))
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" title="حذف آخر دفعة" OnClick="@(() => DeletePaymentAsync(context))" />
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
+
     <MudText Typo="Typo.h6" Class="mb-2">التراخيص</MudText>
     @if (_licenses.Count == 0)
     {
@@ -69,7 +126,7 @@ else
     }
     else
     {
-        <MudTable Items="@_licenses" Dense="true" Hover="true" Class="mb-6">
+        <MudTable Items="@_licenses" Dense="true" Hover="true" Class="mb-6" RowsPerPage="int.MaxValue">
             <HeaderContent>
                 <MudTh>المفتاح</MudTh>
                 <MudTh>الباقة</MudTh>
@@ -88,6 +145,27 @@ else
             </RowTemplate>
         </MudTable>
     }
+
+    <MudText Typo="Typo.h6" Class="mb-2">سجل العميل الكامل</MudText>
+    @if (_history.Count == 0)
+    {
+        <MudText Color="Color.Secondary" Class="mb-4">لا يوجد سجل</MudText>
+    }
+    else
+    {
+        <MudTable Items="@_history" Dense="true" Hover="true" Class="mb-6" RowsPerPage="int.MaxValue">
+            <HeaderContent>
+                <MudTh>التاريخ والوقت</MudTh>
+                <MudTh>العملية</MudTh>
+                <MudTh>التفاصيل</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="التاريخ والوقت">@DateFmt.FormatDateTime(context.CreatedAt)</MudTd>
+                <MudTd DataLabel="العملية">@AdminLabels.Action(context.Action)</MudTd>
+                <MudTd DataLabel="التفاصيل">@context.Description</MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
 }
 
 @code {
@@ -97,6 +175,10 @@ else
     private List<LicenseDto> _licenses = new();
     private List<PlanDto> _plans = new();
     private bool _loading = true;
+    private List<SupportPaymentDto> _payments = new();
+    private List<AuditLogDto> _history = new();
+    private decimal _defaultPrice = 1000;
+    private string? _supportError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,6 +192,7 @@ else
             _client = clientTask.Result;
             _plans = plansTask.Result;
             _licenses = licensesTask.Result.Where(l => l.ClientId == ClientId).ToList();
+            await LoadSupportAsync();
         }
         catch (ApiException)
         {
@@ -119,6 +202,64 @@ else
         {
             _loading = false;
         }
+    }
+
+    // apart from the client itself: an older license server has no support endpoints and the page must still open
+    private async Task LoadSupportAsync()
+    {
+        try
+        {
+            _defaultPrice = (await SupportApi.GetSettingsAsync()).YearlyPrice;
+            _payments = await SupportApi.GetPaymentsAsync(ClientId);
+            _history = await SupportApi.GetHistoryAsync(ClientId);
+            _supportError = null;
+        }
+        catch (ApiException ex)
+        {
+            _supportError = ex.Message;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        try { _client = await ClientsApi.GetByIdAsync(ClientId); }
+        catch (ApiException ex) { HandleError(ex); }
+        await LoadSupportAsync();
+    }
+
+    private async Task EditClientAsync()
+    {
+        var parameters = new DialogParameters<ClientFormDialog> { { x => x.Existing, _client } };
+        var dialog = await DialogService.ShowAsync<ClientFormDialog>("تعديل بيانات العميل", parameters);
+        if (await dialog.Result is { Canceled: false })
+            await ReloadAsync();
+    }
+
+    private async Task AddPaymentAsync()
+    {
+        var parameters = new DialogParameters<SupportPaymentDialog>
+        {
+            { x => x.Client, _client! },
+            { x => x.DefaultPrice, _defaultPrice }
+        };
+        var dialog = await DialogService.ShowAsync<SupportPaymentDialog>("دفعة دعم فني", parameters);
+        if (await dialog.Result is { Canceled: false })
+            await ReloadAsync();
+    }
+
+    private async Task DeletePaymentAsync(SupportPaymentDto payment)
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, "حذف دفعة الدعم" },
+            { x => x.Message, $"سيتم حذف دفعة {payment.Amount:0.##} بتاريخ {payment.PaidAt:yyyy/MM/dd} وإرجاع تاريخ انتهاء الدعم لما كان عليه. هل أنت متأكد؟" },
+            { x => x.Color, Color.Error }
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("حذف دفعة الدعم", parameters);
+        if (await dialog.Result is not { Canceled: false }) return;
+
+        if (await RunAsync(() => SupportApi.DeletePaymentAsync(payment.PaymentId), successMessage: "تم حذف الدفعة"))
+            await ReloadAsync();
     }
 
     private string GetPlanName(int planId) => _plans.FirstOrDefault(p => p.PlanId == planId)?.Name ?? $"#{planId}";

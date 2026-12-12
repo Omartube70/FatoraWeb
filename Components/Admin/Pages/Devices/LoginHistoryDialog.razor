@@ -59,7 +59,7 @@
 
         try
         {
-            _events = await InsightsApi.GetLoginsAsync(activationId: ActivationId, take: 100);
+            _events = await InsightsApi.GetLoginsAsync(activationId: ActivationId, take: 0);   // 0 = every sign-in
         }
         catch (ApiException ex)
         {

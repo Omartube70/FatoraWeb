@@ -26,10 +26,7 @@
     <section class="ad-card" style="--i:0">
         <div class="ad-filterbar">
             <label class="ad-field"><span>المحل</span>
-                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
-                    <option value="">كل المحلات</option>
-                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
-                </select>
+                <ShopSelect Shops="Shops" Value="_shop" OnChange="OnShop" />
             </label>
             <label class="ad-field"><span>الجهاز</span>
                 <select class="ad-select" value="@_device" @onchange="e => OnFilter(v => _device = v, e)" disabled="@(_shop is null)">
@@ -112,7 +109,7 @@
     private int? _shop;
     private string _device = "", _type = "", _op = "", _from = "", _to = "";
     private int _page = 1;
-    private int _size = 50;
+    private int _size = -1;   // -1 = every row
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

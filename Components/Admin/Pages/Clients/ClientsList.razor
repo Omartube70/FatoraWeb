@@ -39,16 +39,27 @@ else
     }
 
     <MudDataGrid Items="@_clients" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter"
-                 Hideable="true" Groupable="false" Elevation="1">
+                 Hideable="true" Groupable="false" Elevation="1" RowsPerPage="int.MaxValue">
         <ToolBarContent>
-            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث..." Adornment="Adornment.Start"
+            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث بالاسم أو كود العميل أو الهاتف..." Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" Immediate="true" />
         </ToolBarContent>
         <Columns>
+            <PropertyColumn Property="x => x.ClientId" Title="الكود" />
             <PropertyColumn Property="x => x.ClientName" Title="اسم العميل" />
             <PropertyColumn Property="x => x.BusinessName" Title="النشاط التجاري" />
             <PropertyColumn Property="x => x.Phone" Title="الهاتف" />
             <PropertyColumn Property="x => x.Email" Title="البريد الإلكتروني" />
+            <PropertyColumn Property="x => x.SalePrice" Title="سعر البيع" Format="0.##" />
+            <TemplateColumn Title="الدعم الفني" Sortable="false">
+                <CellTemplate>
+                    <SupportBadge Client="context.Item" />
+                    @if (context.Item.SupportUntil is { } until)
+                    {
+                        <div class="mud-typography mud-typography-caption">@(context.Item.SupportMandatory ? "إجباري" : "اختياري") · @until.ToString("yyyy/MM/dd")</div>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
             <TemplateColumn Title="الحالة" Sortable="false">
                 <CellTemplate>
                     <StatusBadge Status="@context.Item.Status" />
@@ -76,9 +87,6 @@ else
                 </CellTemplate>
             </TemplateColumn>
         </Columns>
-        <PagerContent>
-            <MudDataGridPager T="ClientDto" />
-        </PagerContent>
     </MudDataGrid>
 }
 
@@ -111,14 +119,7 @@ else
         }
     }
 
-    private bool QuickFilter(ClientDto c)
-    {
-        if (string.IsNullOrWhiteSpace(_searchText)) return true;
-        return c.ClientName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            || c.BusinessName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            || c.Phone.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            || c.Email.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
-    }
+    private bool QuickFilter(ClientDto c) => ClientSearch.Matches(c, _searchText);
 
     private async Task OpenCreateDialog()
     {

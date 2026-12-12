@@ -94,13 +94,16 @@
                 }
                 else
                 {
+                    <div class="ad-search" style="margin-block-end:.75rem">
+                        <input type="search" placeholder="بحث باسم العميل أو كوده..." @bind="_shopSearch" @bind:event="oninput" />
+                    </div>
                     <div class="ad-tablewrap">
                         <table class="ad-table">
                             <thead>
                                 <tr><th>المحل</th><th>بالهاش القديم</th><th>بمفتاح المزامنة</th><th>آخر دخول قديم</th><th>آخر دخول بالمفتاح</th><th>مستخدمون</th><th>بدون مفتاح</th><th>الحكم</th></tr>
                             </thead>
                             <tbody>
-                                @foreach (var s in _d.Shops)
+                                @foreach (var s in _d.Shops.Where(x => ShopMatches(x.ShopId, ShopLabel(x.ShopId, x.ShopName))))
                                 {
                                     long t = s.LegacyHash + s.SyncKey;
                                     <tr>
@@ -143,13 +146,26 @@
 </div>
 
 @code {
+    private string _shopSearch = string.Empty;
+
+    private bool ShopMatches(int shopId, string name) => ClientSearch.Matches(
+        new ClientDto
+        {
+            ClientId = shopId,
+            BusinessName = name,
+            ClientName = Shops.FirstOrDefault(s => s.Id == shopId)?.ClientName ?? string.Empty
+        }, _shopSearch);
+
     private AdminSyncSignInsDto? _d;
     private List<AdBars.Column> _bars = new();
     private int _days = 30;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) await ReloadAsync();
+        if (!firstRender) return;
+
+        await ReloadAsync();
+        await LoadShopsAsync();   // the clients' names, for the search box of the shops table
     }
 
     private async Task ReloadAsync()

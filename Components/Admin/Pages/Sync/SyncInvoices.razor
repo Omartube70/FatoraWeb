@@ -26,10 +26,7 @@
     <section class="ad-card" style="--i:0">
         <div class="ad-filterbar" style="margin-block-end:0">
             <label class="ad-field"><span>المحل</span>
-                <select class="ad-select" value="@(_shop?.ToString() ?? "")" @onchange="OnShop">
-                    <option value="">كل المحلات</option>
-                    @foreach (var s in Shops) { <option value="@s.Id">@s.Name</option> }
-                </select>
+                <ShopSelect Shops="Shops" Value="_shop" OnChange="OnShop" />
             </label>
             <label class="ad-field"><span>من تاريخ</span><input class="ad-input" type="date" value="@_from" @onchange="e => OnRange(v => _from = v, e)" /></label>
             <label class="ad-field"><span>إلى تاريخ</span><input class="ad-input" type="date" value="@_to" @onchange="e => OnRange(v => _to = v, e)" /></label>
@@ -184,7 +181,7 @@
     private int? _shop;
     private string _from = "", _to = "", _method = "";
     private int _page = 1;
-    private int _size = 50;
+    private int _size = -1;   // -1 = every row
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

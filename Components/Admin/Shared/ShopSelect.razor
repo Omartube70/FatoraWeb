@@ -1,0 +1,33 @@
+@* The shop filter of the sync screens: type a client's name or code to narrow the list (Enter picks the only match). *@
+<input type="search" class="ad-select" placeholder="اسم العميل أو كوده" aria-label="بحث عن محل"
+       @bind="_query" @bind:event="oninput" @onkeydown="OnKey" />
+<select class="ad-select" value="@(Value?.ToString() ?? "")" @onchange="OnChange">
+    <option value="">كل المحلات</option>
+    @foreach (var s in Filtered())
+    {
+        <option value="@s.Id">@s.Name (#@s.Id)</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ShopDirectory.ShopItem> Shops { get; set; } = default!;
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> OnChange { get; set; }
+
+    private string _query = string.Empty;
+
+    private bool Matches(ShopDirectory.ShopItem s) => ClientSearch.Matches(
+        new ClientDto { ClientId = s.Id, ClientName = s.ClientName, BusinessName = s.Name, Phone = s.Phone }, _query);
+
+    // the chosen shop stays in the list, or the browser would show "all shops" while its rows are on screen
+    private IEnumerable<ShopDirectory.ShopItem> Filtered() => Shops.Where(s => s.Id == Value || Matches(s));
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || string.IsNullOrWhiteSpace(_query)) return;
+
+        var found = Shops.Where(Matches).Take(2).ToList();
+        if (found.Count == 1)
+            await OnChange.InvokeAsync(new ChangeEventArgs { Value = found[0].Id.ToString() });
+    }
+}

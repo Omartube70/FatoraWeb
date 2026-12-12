@@ -168,6 +168,9 @@
                 }
                 else
                 {
+                    <div class="ad-search" style="margin-block-end:.75rem">
+                        <input type="search" placeholder="بحث باسم العميل أو كوده..." @bind="_shopSearch" @bind:event="oninput" />
+                    </div>
                     <div class="ad-tablewrap">
                         <table class="ad-table">
                             <thead>
@@ -177,7 +180,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var s in _d.Shops)
+                                @foreach (var s in _d.Shops.Where(x => ShopMatches(x.ShopId, ShopLabel(x.ShopId, x.ShopName))))
                                 {
                                     <tr>
                                         <td>
@@ -275,6 +278,16 @@
 </div>
 
 @code {
+    private string _shopSearch = string.Empty;
+
+    private bool ShopMatches(int shopId, string name) => ClientSearch.Matches(
+        new ClientDto
+        {
+            ClientId = shopId,
+            BusinessName = name,
+            ClientName = Shops.FirstOrDefault(s => s.Id == shopId)?.ClientName ?? string.Empty
+        }, _shopSearch);
+
     private AdminSyncOverviewDto? _d;
     private DateTime? _updatedAt;
     private bool _auto = true;
@@ -288,6 +301,8 @@
         if (!firstRender) return;
 
         await ReloadAsync();
+        await LoadShopsAsync();   // the clients' names, for the search box of the shops table
+        StateHasChanged();
         StartAutoRefresh();
     }
 

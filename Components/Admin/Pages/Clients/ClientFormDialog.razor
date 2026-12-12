@@ -15,6 +15,17 @@
                           Validation="@(new Func<string, string?>(ValidateEmail))" MaxLength="255" />
             <MudTextField @bind-Value="_model.Address" Label="العنوان" Variant="Variant.Outlined" Class="mb-3" MaxLength="500" />
             <MudTextField @bind-Value="_model.Notes" Label="ملاحظات" Variant="Variant.Outlined" Lines="2" MaxLength="1000" />
+
+            <MudText Typo="Typo.subtitle2" Class="mt-4 mb-2">البيع والدعم الفني</MudText>
+            <MudNumericField T="decimal?" @bind-Value="_model.SalePrice" Label="سعر بيع السيستم للعميل" Min="0" HideSpinButtons="true"
+                             Variant="Variant.Outlined" Class="mb-3" />
+            <MudNumericField T="decimal?" @bind-Value="_model.SupportPrice" Label="سعر الدعم الفني السنوي" Min="0" HideSpinButtons="true"
+                             HelperText="@($"سيبه فاضي عشان ياخد السعر الافتراضي ({_defaultPrice:0.##})")"
+                             Variant="Variant.Outlined" Class="mb-3" />
+            <MudDatePicker @bind-Date="_model.SupportUntil" Label="الدعم الفني ساري حتى" DateFormat="yyyy/MM/dd" Clearable="true"
+                           HelperText="فاضي = من غير متابعة دعم: لا قفل ولا إيقاف تحديثات" Variant="Variant.Outlined" Class="mb-2" />
+            <MudSwitch T="bool" @bind-Value="_model.SupportMandatory" Color="Color.Error" Label="دعم فني إجباري (السيستم يقفل لو السنة خلصت ومدفعش)" />
+            <MudSwitch T="bool" @bind-Value="_model.UpdatesEnabled" Color="Color.Primary" Label="وصول التحديثات للعميل" />
         </MudForm>
     </DialogContent>
     <DialogActions>
@@ -33,8 +44,11 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Inject] private ClientsService ClientsApi { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private SupportService SupportApi { get; set; } = default!;
 
     [Parameter] public ClientDto? Existing { get; set; }
+
+    private decimal _defaultPrice = 1000;
 
     private bool IsEdit => Existing is not null;
     private MudForm _form = default!;
@@ -48,9 +62,35 @@
         public string Email { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
         public string? Notes { get; set; }
+        public decimal? SalePrice { get; set; }
+        public decimal? SupportPrice { get; set; }
+        public DateTime? SupportUntil { get; set; }
+        public bool SupportMandatory { get; set; }
+        public bool UpdatesEnabled { get; set; } = true;
+
+        public ClientSupportRequest ToSupport() => new()
+        {
+            SalePrice = SalePrice,
+            SupportPrice = SupportPrice,
+            Mandatory = SupportMandatory,
+            Until = SupportUntil,
+            UpdatesEnabled = UpdatesEnabled
+        };
     }
 
     private FormModel _model = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _defaultPrice = (await SupportApi.GetSettingsAsync()).YearlyPrice;
+        }
+        catch (ApiException)
+        {
+            // only the hint under the price field
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -63,8 +103,17 @@
                 Phone = Existing.Phone,
                 Email = Existing.Email,
                 Address = Existing.Address,
-                Notes = Existing.Notes
+                Notes = Existing.Notes,
+                SalePrice = Existing.SalePrice,
+                SupportPrice = Existing.SupportPrice,
+                SupportUntil = Existing.SupportUntil,
+                SupportMandatory = Existing.SupportMandatory,
+                UpdatesEnabled = Existing.UpdatesEnabled
             };
+        }
+        else
+        {
+            _model.SupportUntil = DateTime.Today.AddYears(1);   // the first year comes with the purchase
         }
     }
 
@@ -95,7 +144,8 @@
                     Phone = _model.Phone,
                     Email = _model.Email,
                     Address = _model.Address,
-                    Notes = _model.Notes
+                    Notes = _model.Notes,
+                    Support = _model.ToSupport()
                 });
             }
             else
@@ -107,7 +157,8 @@
                     Phone = _model.Phone,
                     Email = _model.Email,
                     Address = _model.Address,
-                    Notes = _model.Notes
+                    Notes = _model.Notes,
+                    Support = _model.ToSupport()
                 });
             }
 

@@ -1,0 +1,77 @@
+@using Fatora.Models.Api
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">دفعة دعم فني — @Client.BusinessName (كود @Client.ClientId)</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudNumericField T="int" Value="_years" ValueChanged="SetYears" Label="عدد السنين" Min="1" Max="10" Variant="Variant.Outlined" Class="mb-3" />
+        <MudNumericField T="decimal" @bind-Value="_amount" Label="المبلغ المدفوع" Min="0" Variant="Variant.Outlined" Class="mb-3" HideSpinButtons="true" />
+        <MudDatePicker @bind-Date="_paidAt" Label="تاريخ الدفع" DateFormat="yyyy/MM/dd" Variant="Variant.Outlined" Class="mb-3" />
+        <MudTextField @bind-Value="_notes" Label="ملاحظات" Variant="Variant.Outlined" MaxLength="500" />
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+            الدعم الفني هيبقى من @PeriodStart.ToString("yyyy/MM/dd") إلى @PeriodStart.AddYears(_years).ToString("yyyy/MM/dd")
+            @if (Client.SupportUntil is not null)
+            {
+                <span> (السنة الجديدة بتتحسب من تاريخ الانتهاء حتى لو الدفع متأخر)</span>
+            }
+        </MudAlert>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()" Disabled="_saving">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_saving">تسجيل الدفعة</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Inject] private SupportService SupportApi { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ClientDto Client { get; set; } = default!;
+    [Parameter] public decimal DefaultPrice { get; set; }
+
+    private int _years = 1;
+    private decimal _amount;
+    private DateTime? _paidAt = DateTime.Today;
+    private string? _notes;
+    private bool _saving;
+
+    private decimal Price => Client.SupportPrice ?? DefaultPrice;
+    private DateTime PeriodStart => (Client.SupportUntil ?? _paidAt ?? DateTime.Today).Date;
+
+    protected override void OnInitialized() => _amount = Price;
+
+    private void SetYears(int years)
+    {
+        _years = Math.Clamp(years, 1, 10);
+        _amount = Price * _years;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving) return;
+        _saving = true;
+        try
+        {
+            await SupportApi.AddPaymentAsync(new AddSupportPaymentRequest
+            {
+                ClientId = Client.ClientId,
+                Years = _years,
+                Amount = _amount,
+                PaidAt = _paidAt,
+                Notes = _notes
+            });
+            Snackbar.Add("تم تسجيل الدفعة", Severity.Success);
+            Dialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

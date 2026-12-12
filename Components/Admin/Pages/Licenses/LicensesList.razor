@@ -34,12 +34,13 @@ else if (_licenses.Count == 0)
 }
 else
 {
-    <MudDataGrid Items="@_licenses" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter" Elevation="1">
+    <MudDataGrid Items="@_licenses" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter" Elevation="1" RowsPerPage="int.MaxValue">
         <ToolBarContent>
-            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث..." Adornment="Adornment.Start"
+            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كوده أو المفتاح..." Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" Immediate="true" />
         </ToolBarContent>
         <Columns>
+            <PropertyColumn Property="x => x.ClientId" Title="كود العميل" />
             <PropertyColumn Property="x => x.LicenseKey" Title="المفتاح" />
             <TemplateColumn Title="العميل" Sortable="false">
                 <CellTemplate>@GetClientName(context.Item.ClientId)</CellTemplate>
@@ -70,9 +71,6 @@ else
                 </CellTemplate>
             </TemplateColumn>
         </Columns>
-        <PagerContent>
-            <MudDataGridPager T="LicenseDto" />
-        </PagerContent>
     </MudDataGrid>
 }
 
@@ -120,8 +118,8 @@ else
     private bool QuickFilter(LicenseDto l)
     {
         if (string.IsNullOrWhiteSpace(_searchText)) return true;
-        return l.LicenseKey.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            || GetClientName(l.ClientId).Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+        return ClientSearch.Matches(_clients.FirstOrDefault(c => c.ClientId == l.ClientId), _searchText)
+            || l.LicenseKey.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task OpenCreateDialog()

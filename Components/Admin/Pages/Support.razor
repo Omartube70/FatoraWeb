@@ -1,0 +1,150 @@
+@page "/admin/support"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits AdminComponentBase
+@inject ClientsService ClientsApi
+@inject SupportService SupportApi
+@inject IDialogService DialogService
+
+<PageTitle>الدعم الفني والمدفوعات - لوحة الإدارة</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-3">الدعم الفني والمدفوعات</MudText>
+
+@if (_loading)
+{
+    <MudSkeleton Height="300px" />
+}
+else if (_loadFailed)
+{
+    <AdError Title="تعذر تحميل بيانات الدعم الفني:" Message="@_loadError" OnRetry="LoadAsync" />
+}
+else
+{
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <div class="d-flex align-center flex-wrap gap-4">
+            <MudNumericField T="decimal" @bind-Value="_price" Label="سعر الدعم الفني السنوي (الافتراضي)" Min="0" HideSpinButtons="true"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 280px;" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SavePriceAsync">حفظ السعر</MudButton>
+            <MudSpacer />
+            <MudText><b>إجمالي البيع:</b> @_clients.Sum(c => c.SalePrice ?? 0).ToString("0.##")</MudText>
+            <MudText><b>إجمالي الدعم المدفوع:</b> @_payments.Sum(p => p.Amount).ToString("0.##")</MudText>
+        </div>
+    </MudPaper>
+
+    <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كود العميل..." Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="mb-3" />
+
+    <MudText Typo="Typo.h6" Class="mb-2">العملاء</MudText>
+    <MudDataGrid Items="@_clients" SortMode="SortMode.Multiple" QuickFilter="@MatchClient" Elevation="1" RowsPerPage="int.MaxValue" Class="mb-6">
+        <Columns>
+            <PropertyColumn Property="x => x.ClientId" Title="الكود" />
+            <PropertyColumn Property="x => x.ClientName" Title="العميل" />
+            <PropertyColumn Property="x => x.BusinessName" Title="النشاط" />
+            <PropertyColumn Property="x => x.SalePrice" Title="سعر البيع" Format="0.##" />
+            <TemplateColumn Title="الدعم السنوي" Sortable="false">
+                <CellTemplate>@((context.Item.SupportPrice ?? _price).ToString("0.##")) · @(context.Item.SupportMandatory ? "إجباري" : "اختياري")</CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.SupportUntil" Title="ساري حتى" Format="yyyy/MM/dd" />
+            <TemplateColumn Title="الحالة" Sortable="false">
+                <CellTemplate><SupportBadge Client="context.Item" /></CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="السنين المدفوعة" Sortable="false">
+                <CellTemplate>@PaidYears(context.Item.ClientId)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="التحديثات" Sortable="false">
+                <CellTemplate>@(context.Item.UpdatesEnabled && !context.Item.SupportLapsed ? "بتوصله" : "متوقفة")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الإجراءات" Sortable="false">
+                <CellTemplate>
+                    <MudStack Row="true" Spacing="1">
+                        <MudIconButton Icon="@Icons.Material.Filled.Payments" Size="Size.Small" Color="Color.Primary" title="تسجيل دفعة دعم" OnClick="@(() => AddPaymentAsync(context.Item))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Href="@($"/admin/clients/{context.Item.ClientId}")" title="عرض العميل وسجله" />
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+    </MudDataGrid>
+
+    <MudText Typo="Typo.h6" Class="mb-2">سجل كل المدفوعات (@_payments.Count)</MudText>
+    <MudDataGrid Items="@_payments" SortMode="SortMode.Multiple" QuickFilter="@MatchPayment" Elevation="1" RowsPerPage="int.MaxValue">
+        <Columns>
+            <PropertyColumn Property="x => x.PaidAt" Title="تاريخ الدفع" Format="yyyy/MM/dd" />
+            <PropertyColumn Property="x => x.ClientId" Title="الكود" />
+            <PropertyColumn Property="x => x.ClientName" Title="العميل" />
+            <PropertyColumn Property="x => x.BusinessName" Title="النشاط" />
+            <PropertyColumn Property="x => x.Amount" Title="المبلغ" Format="0.##" />
+            <PropertyColumn Property="x => x.Years" Title="السنين" />
+            <PropertyColumn Property="x => x.PeriodStart" Title="من" Format="yyyy/MM/dd" />
+            <PropertyColumn Property="x => x.PeriodEnd" Title="إلى" Format="yyyy/MM/dd" />
+            <PropertyColumn Property="x => x.Notes" Title="ملاحظات" />
+        </Columns>
+    </MudDataGrid>
+}
+
+@code {
+    private List<ClientDto> _clients = new();
+    private List<SupportPaymentDto> _payments = new();
+    private decimal _price = 1000;
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _loadError;
+    private string _searchText = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var clientsTask = ClientsApi.GetAllAsync();
+            var paymentsTask = SupportApi.GetPaymentsAsync();
+            var settingsTask = SupportApi.GetSettingsAsync();
+            await Task.WhenAll(clientsTask, paymentsTask, settingsTask);
+
+            _clients = clientsTask.Result;
+            _payments = paymentsTask.Result;
+            _price = settingsTask.Result.YearlyPrice;
+            _loadFailed = false;
+        }
+        catch (ApiException ex)
+        {
+            _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private bool MatchClient(ClientDto c) => ClientSearch.Matches(c, _searchText);
+
+    private bool MatchPayment(SupportPaymentDto p) => ClientSearch.Matches(
+        new ClientDto { ClientId = p.ClientId, ClientName = p.ClientName, BusinessName = p.BusinessName }, _searchText);
+
+    private string PaidYears(int clientId)
+    {
+        var periods = _payments.Where(p => p.ClientId == clientId).OrderBy(p => p.PeriodStart)
+            .Select(p => $"{p.PeriodStart.Year}/{p.PeriodEnd.Year}").ToList();
+        return periods.Count == 0 ? "—" : string.Join("، ", periods);
+    }
+
+    private async Task SavePriceAsync()
+    {
+        await RunAsync(() => SupportApi.SaveSettingsAsync(_price), successMessage: "تم حفظ السعر");
+    }
+
+    private async Task AddPaymentAsync(ClientDto client)
+    {
+        var parameters = new DialogParameters<SupportPaymentDialog>
+        {
+            { x => x.Client, client },
+            { x => x.DefaultPrice, _price }
+        };
+        var dialog = await DialogService.ShowAsync<SupportPaymentDialog>("دفعة دعم فني", parameters);
+        if (await dialog.Result is { Canceled: false })
+            await LoadAsync();
+    }
+}

@@ -167,7 +167,7 @@ public class ShopDirectory
 
     public ShopDirectory(ClientsService clients) => _clients = clients;
 
-    public sealed record ShopItem(int Id, string Name);
+    public sealed record ShopItem(int Id, string Name, string ClientName = "", string Phone = "");
 
     public async Task<IReadOnlyList<ShopItem>> GetAsync(CancellationToken ct = default)
     {
@@ -176,7 +176,7 @@ public class ShopDirectory
 
         var all = await _clients.GetAllAsync(ct);
         _shops = all
-            .Select(c => new ShopItem(c.ClientId, string.IsNullOrWhiteSpace(c.BusinessName) ? c.ClientName : c.BusinessName))
+            .Select(c => new ShopItem(c.ClientId, string.IsNullOrWhiteSpace(c.BusinessName) ? c.ClientName : c.BusinessName, c.ClientName, c.Phone))
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
         _loadedAt = DateTime.UtcNow;

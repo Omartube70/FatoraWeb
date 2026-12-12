@@ -11,7 +11,7 @@
 
 <MudText Typo="Typo.h5" Class="mb-1">سجل العمليات</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-    آخر العمليات المسجلة في النظام (تسجيل الدخول، إنشاء/تعديل العملاء والباقات والتراخيص، تفعيل/إلغاء الأجهزة).
+    كل العمليات المسجلة في النظام (تسجيل الدخول، إنشاء/تعديل العملاء والباقات والتراخيص، تفعيل/إلغاء الأجهزة).
 </MudText>
 
 @if (_loading)
@@ -31,9 +31,10 @@ else if (_logs.Count == 0)
 }
 else
 {
-    <MudDataGrid Items="@_logs" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter" Elevation="1">
+    <MudDataGrid Items="@_logs" Filterable="true" SortMode="SortMode.Multiple" QuickFilter="@QuickFilter" Elevation="1"
+                 RowsPerPage="int.MaxValue" Virtualize="true" FixedHeader="true" Height="70vh">
         <ToolBarContent>
-            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث..." Adornment="Adornment.Start"
+            <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كوده أو العملية..." Adornment="Adornment.Start"
                           AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0" Immediate="true" />
         </ToolBarContent>
         <Columns>
@@ -48,7 +49,7 @@ else
                 <CellTemplate>@context.Item.Description</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="العميل" Sortable="false">
-                <CellTemplate>@GetClientName(context.Item.ClientId)</CellTemplate>
+                <CellTemplate>@GetClientName(ClientIdOf(context.Item))</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="الترخيص" Sortable="false">
                 <CellTemplate>@GetLicenseKey(context.Item.LicenseId)</CellTemplate>
@@ -58,9 +59,6 @@ else
                 <CellTemplate>@DateFmt.FormatDateTime(context.Item.CreatedAt)</CellTemplate>
             </TemplateColumn>
         </Columns>
-        <PagerContent>
-            <MudDataGridPager T="AuditLogDto" />
-        </PagerContent>
     </MudDataGrid>
 }
 
@@ -99,7 +97,7 @@ else
     {
         try
         {
-            var logsTask = AuditLogsApi.GetRecentAsync();
+            var logsTask = AuditLogsApi.GetRecentAsync(0);   // 0 = every entry
             var clientsTask = ClientsApi.GetAllAsync();
             var licensesTask = LicensesApi.GetAllAsync();
             await Task.WhenAll(logsTask, clientsTask, licensesTask);
@@ -132,8 +130,12 @@ else
         _ => Color.Default
     };
 
+    // many entries name only the license: its client is the one meant
+    private int? ClientIdOf(AuditLogDto log)
+        => log.ClientId ?? _licenses.FirstOrDefault(l => l.LicenseId == log.LicenseId)?.ClientId;
+
     private string GetClientName(int? clientId)
-        => clientId.HasValue ? (_clients.FirstOrDefault(c => c.ClientId == clientId.Value)?.BusinessName ?? $"#{clientId}") : "—";
+        => clientId.HasValue ? $"{_clients.FirstOrDefault(c => c.ClientId == clientId.Value)?.BusinessName} #{clientId}".Trim() : "—";
 
     private string GetLicenseKey(int? licenseId)
         => licenseId.HasValue ? (_licenses.FirstOrDefault(l => l.LicenseId == licenseId.Value)?.LicenseKey ?? $"#{licenseId}") : "—";
@@ -141,8 +143,11 @@ else
     private bool QuickFilter(AuditLogDto log)
     {
         if (string.IsNullOrWhiteSpace(_searchText)) return true;
+        var clientId = ClientIdOf(log);
+        if (ClientSearch.CodeOf(_searchText) is { } code) return clientId == code;
+
         return GetActionLabel(log.Action).Contains(_searchText, StringComparison.OrdinalIgnoreCase)
             || (log.Description?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false)
-            || GetClientName(log.ClientId).Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+            || ClientSearch.Matches(_clients.FirstOrDefault(c => c.ClientId == clientId), _searchText);
     }
 }
