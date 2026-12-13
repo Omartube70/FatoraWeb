@@ -1,0 +1,126 @@
+@page "/admin/change-requests"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits AdminComponentBase
+@inject ChangeRequestsService RequestsApi
+@inject ChangeRequestsBadge Badge
+@inject DateService Dates
+@inject IDialogService DialogService
+
+<PageTitle>طلبات التعديل - لوحة الإدارة</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-3">طلبات التعديل</MudText>
+
+@if (_loading)
+{
+    <MudSkeleton Height="300px" />
+}
+else if (_loadFailed)
+{
+    <AdError Title="تعذر تحميل طلبات التعديل:" Message="@_loadError" OnRetry="LoadAsync" />
+}
+else
+{
+    <div class="d-flex flex-wrap align-center gap-3 mb-3">
+        <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كود العميل..." Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                      Style="min-width: 280px; flex: 1;" />
+        <MudChipSet T="string" SelectionMode="SelectionMode.SingleSelection" SelectedValue="_filter" SelectedValueChanged="@(v => _filter = v ?? All)">
+            <MudChip T="string" Value="@All" Color="Color.Primary">الكل (@_requests.Count)</MudChip>
+            @foreach (var status in Enum.GetValues<ChangeRequestStatus>())
+            {
+                <MudChip T="string" Value="@status.ToString()" Color="@ChangeRequestLabels.ColorOf(status)">
+                    @ChangeRequestLabels.Name(status) (@_requests.Count(r => r.Status == status))
+                </MudChip>
+            }
+        </MudChipSet>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+    </div>
+
+    <MudDataGrid Items="@_requests" SortMode="SortMode.Multiple" QuickFilter="@Matches" Elevation="1" RowsPerPage="int.MaxValue" Hover="true">
+        <Columns>
+            <PropertyColumn Property="x => x.Id" Title="رقم" />
+            <TemplateColumn Title="التاريخ" Sortable="false">
+                <CellTemplate>@Dates.FormatDateTime(context.Item.CreatedAt)</CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.ClientId" Title="كود العميل" />
+            <PropertyColumn Property="x => x.ClientName" Title="العميل" />
+            <PropertyColumn Property="x => x.BusinessName" Title="النشاط" />
+            <TemplateColumn Title="الطلب" Sortable="false">
+                <CellTemplate><div style="max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">@context.Item.Message</div></CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.ImageCount" Title="صور" />
+            <TemplateColumn Title="الدعم الفني" Sortable="false">
+                <CellTemplate>@ChangeRequestLabels.Support(context.Item.SupportUntil)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الحالة" Sortable="false">
+                <CellTemplate>
+                    <MudChip T="string" Size="Size.Small" Color="@ChangeRequestLabels.ColorOf(context.Item.Status)">@ChangeRequestLabels.Name(context.Item.Status)</MudChip>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الإجراءات" Sortable="false">
+                <CellTemplate>
+                    <MudStack Row="true" Spacing="1">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Color="Color.Primary" title="فتح الطلب والرد" OnClick="@(() => OpenAsync(context.Item))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Person" Size="Size.Small" Href="@($"/admin/clients/{context.Item.ClientId}")" title="عرض العميل" />
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText Class="pa-4">مفيش طلبات</MudText></NoRecordsContent>
+    </MudDataGrid>
+}
+
+@code {
+    private const string All = "all";
+
+    private List<ChangeRequestDto> _requests = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _loadError;
+    private string _searchText = string.Empty;
+    private string _filter = All;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _requests = await RequestsApi.GetAllAsync();
+            _loadFailed = false;
+            Badge.Refresh();
+        }
+        catch (ApiException ex)
+        {
+            _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private bool Matches(ChangeRequestDto r) =>
+        (_filter == All || r.Status.ToString() == _filter)
+        && ClientSearch.Matches(new ClientDto
+        {
+            ClientId = r.ClientId,
+            ClientName = r.ClientName,
+            BusinessName = r.BusinessName ?? string.Empty,
+            Phone = r.ClientPhone ?? string.Empty,
+            Email = r.ClientEmail ?? string.Empty
+        }, _searchText);
+
+    private async Task OpenAsync(ChangeRequestDto request)
+    {
+        var parameters = new DialogParameters<ChangeRequestDialog> { { x => x.Request, request } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ChangeRequestDialog>($"طلب رقم {request.Id}", parameters, options);
+        if (await dialog.Result is { Canceled: false })
+            await LoadAsync();
+    }
+}

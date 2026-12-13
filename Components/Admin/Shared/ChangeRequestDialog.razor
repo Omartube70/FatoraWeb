@@ -1,0 +1,128 @@
+@using Fatora.Models.Api
+@inject DateService Dates
+@inject IDialogService DialogService
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">طلب رقم @Request.Id — @(Request.BusinessName ?? Request.ClientName) (كود @Request.ClientId)</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            @Dates.FormatDateTime(Request.CreatedAt)
+            · العميل: @Request.ClientName
+            · تليفون: @(string.IsNullOrWhiteSpace(Request.ContactPhone) ? Request.ClientPhone : Request.ContactPhone)
+            · المستخدم: @(Request.Username ?? "—")
+            · الإصدار: @(Request.AppVersion ?? "—")
+            · الجهاز: @(Request.MachineName ?? "—")
+            · الدعم: @ChangeRequestLabels.Support(Request.SupportUntil)
+        </MudText>
+
+        <MudPaper Class="pa-3 mb-3" Outlined="true">
+            <MudText Style="white-space: pre-wrap;">@Request.Message</MudText>
+        </MudPaper>
+
+        @if (_images is null)
+        {
+            <MudProgressLinear Indeterminate="true" Class="mb-3" />
+        }
+        else if (_images.Count > 0)
+        {
+            <MudText Typo="Typo.caption">دوس على الصورة علشان تكبرها</MudText>
+            <div class="d-flex flex-wrap gap-2 mb-3" style="overflow: auto;">
+                @for (var i = 0; i < _images.Count; i++)
+                {
+                    var index = i;
+                    <img src="@($"data:{_images[index].ContentType};base64,{_images[index].Base64}")" alt="صورة @(index + 1)"
+                         style="@(_large == index ? "max-width: none; cursor: zoom-out;" : "max-width: 220px; max-height: 160px; cursor: zoom-in;")"
+                         @onclick="@(() => _large = _large == index ? -1 : index)" />
+                }
+            </div>
+        }
+
+        <MudSelect T="ChangeRequestStatus" @bind-Value="_status" Label="الحالة" Variant="Variant.Outlined" Class="mb-3">
+            @foreach (var status in Enum.GetValues<ChangeRequestStatus>())
+            {
+                <MudSelectItem T="ChangeRequestStatus" Value="status">@ChangeRequestLabels.Name(status)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="_reply" Label="الرد (بيظهر للعميل في البرنامج)" Variant="Variant.Outlined" Lines="4" MaxLength="2000" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Error" OnClick="DeleteAsync" Disabled="_saving">حذف الطلب</MudButton>
+        <MudSpacer />
+        <MudButton OnClick="() => Dialog.Cancel()" Disabled="_saving">إغلاق</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_saving">حفظ</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Inject] private ChangeRequestsService RequestsApi { get; set; } = default!;
+    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ChangeRequestDto Request { get; set; } = default!;
+
+    private List<ChangeRequestImageDto>? _images;
+    private int _large = -1;
+    private ChangeRequestStatus _status;
+    private string? _reply;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _status = Request.Status;
+        _reply = Request.Reply;
+
+        if (Request.ImageCount == 0)
+        {
+            _images = new();
+            return;
+        }
+
+        try
+        {
+            _images = await RequestsApi.GetImagesAsync(Request.Id);
+        }
+        catch (ApiException ex)
+        {
+            _images = new();
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private Task SaveAsync() => ChangeAsync(
+        () => RequestsApi.UpdateAsync(Request.Id, new UpdateChangeRequestRequest { Status = _status, Reply = _reply }), "تم الحفظ");
+
+    private async Task DeleteAsync()
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, "حذف الطلب" },
+            { x => x.Message, $"سيتم حذف الطلب رقم {Request.Id} وصوره نهائيًا. هل أنت متأكد؟" },
+            { x => x.Color, Color.Error }
+        };
+        var confirm = await DialogService.ShowAsync<ConfirmDialog>("حذف الطلب", parameters);
+        if (await confirm.Result is { Canceled: false })
+            await ChangeAsync(() => RequestsApi.DeleteAsync(Request.Id), "تم الحذف");
+    }
+
+    private async Task ChangeAsync(Func<Task> change, string done)
+    {
+        if (_saving) return;
+        _saving = true;
+        try
+        {
+            await change();
+            Snackbar.Add(done, Severity.Success);
+            Dialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

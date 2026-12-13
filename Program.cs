@@ -58,6 +58,12 @@ builder.Services.AddHttpClient<SupportService>(client =>
     client.BaseAddress = new Uri(apiBaseUrl);
 });
 
+builder.Services.AddHttpClient<ChangeRequestsService>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
+builder.Services.AddScoped<ChangeRequestsBadge>();
+
 builder.Services.AddHttpClient<PlansService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
