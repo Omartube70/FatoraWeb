@@ -45,6 +45,10 @@
                 <MudSelectItem T="ChangeRequestStatus" Value="status">@ChangeRequestLabels.Name(status)</MudSelectItem>
             }
         </MudSelect>
+        @if (_images is { Count: > 0 } && _status is ChangeRequestStatus.Done or ChangeRequestStatus.Rejected)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">الصور هتتمسح لما تحفظ. الطلب وردك هيفضلوا ظاهرين للعميل.</MudAlert>
+        }
         <MudTextField @bind-Value="_reply" Label="الرد (بيظهر للعميل في البرنامج)" Variant="Variant.Outlined" Lines="4" MaxLength="2000" />
     </DialogContent>
     <DialogActions>
