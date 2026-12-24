@@ -41,22 +41,27 @@ public class DesktopReleaseService
     {
         if (DateTime.UtcNow < _cache.ValidUntil) return _cache.Releases;
 
-        await _lock.WaitAsync(ct);
+        // An old list is shown once more while the new one is on its way: waiting for GitHub held back the whole page for
+        // the first visitor after every quiet spell. Only the first page after a start has nothing to show yet and waits.
+        var refresh = RefreshAsync();
+        if (_cache.Releases.Count == 0) await refresh.WaitAsync(ct);
+
+        return _cache.Releases;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await _lock.WaitAsync();
         try
         {
-            if (DateTime.UtcNow < _cache.ValidUntil) return _cache.Releases;
+            if (DateTime.UtcNow < _cache.ValidUntil) return;
 
-            try
-            {
-                _cache = (await FetchAsync(ct), DateTime.UtcNow + CacheTime);
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                _logger.LogWarning(ex, "Could not read the releases of {Repo} from GitHub.", _repo);
-                _cache = (_cache.Releases, DateTime.UtcNow + RetryTime);
-            }
-
-            return _cache.Releases;
+            _cache = (await FetchAsync(), DateTime.UtcNow + CacheTime);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not read the releases of {Repo} from GitHub.", _repo);
+            _cache = (_cache.Releases, DateTime.UtcNow + RetryTime);
         }
         finally
         {
@@ -64,9 +69,9 @@ public class DesktopReleaseService
         }
     }
 
-    private async Task<IReadOnlyList<DesktopRelease>> FetchAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<DesktopRelease>> FetchAsync()
     {
-        var releases = await _http.GetFromJsonAsync<List<GitHubRelease>>($"repos/{_repo}/releases?per_page={MaxReleases}", ct)
+        var releases = await _http.GetFromJsonAsync<List<GitHubRelease>>($"repos/{_repo}/releases?per_page={MaxReleases}")
             ?? [];
 
         var result = new List<DesktopRelease>();
