@@ -10,7 +10,7 @@
         <div class="fx-tuts">
             <div class="fx-tuts__stage" data-reveal="zoom">
                 <div class="fx-player">
-                    <button type="button" class="fx-player__poster" data-fx-play aria-label="@T("تشغيل الفيديو", "Play the video")">
+                    <button type="button" class="fx-player__poster" data-fx-play aria-label="@T($"تشغيل الفيديو: {Videos[0].TitleAr}", $"Play the video: {Videos[0].TitleEn}")">
                         <img src="https://i.ytimg.com/vi/@Videos[0].Id/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" />
                         <span class="fx-player__shade"></span>
                         <span class="fx-player__play"><FxIcon Path="@Icons.Material.Filled.PlayArrow" /></span>

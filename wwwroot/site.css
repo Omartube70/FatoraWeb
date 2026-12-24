@@ -17,7 +17,7 @@
     --fx-surface-2: #f6f4ff;
     --fx-ink: #14112b;
     --fx-ink-2: #4b4768;
-    --fx-ink-3: #7a7699;
+    --fx-ink-3: #6a6688;
     --fx-line: rgba(20, 17, 43, .11);
     --fx-line-2: rgba(20, 17, 43, .06);
 
@@ -361,6 +361,12 @@ html:not(.fx-swapped) .fx-hero__visual {
     box-shadow: 0 12px 26px -10px rgba(18, 184, 134, .75), inset 0 1px 0 rgba(255, 255, 255, .28);
 }
 
+/* The greens are the same in both themes and light text on them is 2:1, so the text stays dark in the dark theme too. */
+.fx .fx-btn--success,
+.fx .fx-fab__wa {
+    color: #14112b;
+}
+
 .fx-btn--primary::after,
 .fx-btn--success::after {
     content: '';
@@ -394,8 +400,12 @@ html:not(.fx-swapped) .fx-hero__visual {
     box-shadow: var(--fx-shadow-md);
 }
 
-.fx-btn--light {
+/* .fx in front, or the ".fx a" rule above takes the colour from around the button: here that made it white on white. */
+.fx .fx-btn--light {
     color: #4327c4;
+}
+
+.fx-btn--light {
     background: #fff;
     box-shadow: 0 14px 30px -12px rgba(0, 0, 0, .5);
 }
@@ -2377,10 +2387,15 @@ html[data-theme="dark"] .fx-stage__view {
     font-weight: 800;
 }
 
+/* Each colour on its own tint: 1.9:1 at worst, so the text leans toward the ink until all of them pass 4.5:1. */
 .fx-client__head .fx-tag {
     margin-top: .45rem;
-    color: var(--c);
+    color: color-mix(in srgb, var(--c) 55%, var(--fx-ink));
     background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+
+html[data-theme="dark"] .fx-client__head .fx-tag {
+    color: color-mix(in srgb, var(--c) 80%, var(--fx-ink));
 }
 
 .fx-client__quote {
@@ -2660,11 +2675,12 @@ html[data-theme="dark"] .fx-stage__view {
     color: #fff;
 }
 
-.fx-footer__col h4 {
+.fx .fx-footer__col h2 {
     margin-bottom: 1rem;
     color: var(--fx-ink-3);
     font-size: .8rem;
     font-weight: 700;
+    line-height: 1.2;
     letter-spacing: .09em;
     text-transform: uppercase;
 }
@@ -2717,7 +2733,6 @@ html[data-theme="dark"] .fx-stage__view {
     padding: 0 1.2rem;
     border-radius: 999px;
     background: #25d366;
-    color: #fff;
     font-size: .95rem;
     font-weight: 700;
     text-decoration: none;
