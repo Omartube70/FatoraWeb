@@ -86,6 +86,12 @@ html[data-theme] body {
     color: var(--fx-ink);
 }
 
+/* The scroll bar is there from the first paint. It used to appear once enough of the page had arrived, and pushed
+   everything aside. */
+html.fx-js {
+    overflow-y: scroll;
+}
+
 html:has(.fx-lightbox),
 html[data-menu-open] {
     overflow: hidden;
@@ -455,6 +461,11 @@ html[data-menu-open] .fx-nav {
     backdrop-filter: saturate(1.7) blur(18px);
     border-color: var(--fx-line-2);
     box-shadow: 0 10px 34px -16px rgba(20, 17, 43, .28);
+}
+
+/* The bar shows once all of it has arrived (the menu button is its last piece): each new piece moves the others. */
+.fx-nav:not(:has(.fx-burger)) {
+    visibility: hidden;
 }
 
 .fx-nav__bar {
