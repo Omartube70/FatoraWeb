@@ -45,6 +45,7 @@
                 if (!content) throw new Error('Not a page of this site');
 
                 var open = openWidgets();
+                layOutAll();
                 root.classList.add('fx-swapped');
                 document.querySelector('.fx').replaceWith(content);
                 root.setAttribute('lang', next.documentElement.getAttribute('lang'));
@@ -164,6 +165,7 @@
         e.preventDefault();
         e.stopPropagation();
 
+        layOutAll();
         var behavior = reduceMotion.matches ? 'auto' : 'smooth';
         if (section) section.scrollIntoView({ behavior: behavior, block: 'start' });
         else window.scrollTo({ top: 0, behavior: behavior });
@@ -287,6 +289,34 @@
         })
         : null;
 
+    // ------------------------------------------------------------------ parts below the first screen
+
+    // On a phone site.css leaves them out of the first layout. They follow here, one at a time, once the page has loaded and
+    // its fonts are in. Whatever jumps on the page or needs it as it really is doesn't wait: it calls layOutAll.
+    // The timeout is needed: while the title's colour moves, a slow phone is never idle.
+    function whenIdle(work) {
+        if (window.requestIdleCallback) requestIdleCallback(work, { timeout: 250 });
+        else setTimeout(work, 100);
+    }
+
+    function layOutAll() {
+        root.classList.remove('fx-top');
+    }
+
+    function layOutRest() {
+        var part = root.classList.contains('fx-top')
+            && document.querySelector('.fx-main > :nth-child(n + 3):not([data-laid]), .fx-footer:not([data-laid])');
+        if (!part) {
+            layOutAll();
+            return;
+        }
+
+        part.setAttribute('data-laid', '');
+        requestAnimationFrame(function () { whenIdle(layOutRest); });
+    }
+
+    window.addEventListener('load', function () { document.fonts.ready.then(layOutRest); });
+
     // ------------------------------------------------------------------ new content
 
     function scan() {
@@ -400,6 +430,7 @@
     }
 
     function openLightbox() {
+        layOutAll();
         var section = document.getElementById('gallery');
         section.appendChild(section.querySelector('[data-fx-lightbox]').content.cloneNode(true));
         fillLightbox(section.querySelector('[data-fx-set="' + gallery.set + '"] [data-fx-shot].is-active'), gallery.set === 'mobile');

@@ -293,6 +293,15 @@ html.fx-js [data-reveal][data-instant] {
     animation: none;
 }
 
+/* A phone lays out only the parts near the screen at first: all of the text at once kept a slow one busy for two seconds.
+   site.js has the others laid out once the page has loaded, one at a time, and then takes fx-top away. The height is a
+   rough guess for a part that isn't laid out yet. */
+html.fx-top .fx-main > :nth-child(n + 3):not([data-laid]),
+html.fx-top .fx-footer:not([data-laid]) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1200px;
+}
+
 /* The first screen is visible from the first paint and only moves into place: fading it in would hold back the
    largest paint of the page until the animation has run. */
 html:not(.fx-swapped) .fx-hero__copy > * {

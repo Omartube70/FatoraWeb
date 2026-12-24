@@ -42,8 +42,12 @@
         @* Applies the saved (or system) theme before the first paint so the page never flashes the wrong colours. *@
         <script>
             (function () {
-                var d = document.documentElement, t = null;
+                var d = document.documentElement, t = null, visit = performance.getEntriesByType('navigation')[0];
                 d.classList.add('fx-js');
+                // A phone that opens the page at its top (no reload, Back or link to a part of it) can lay out the parts below
+                // the screen later, see site.css. Not Safari: it doesn't hold your place when something above changes height.
+                if (visit && visit.type === 'navigate' && visit.name.indexOf('#') < 0
+                    && matchMedia('(max-width: 900px)').matches && CSS.supports('overflow-anchor', 'auto')) d.classList.add('fx-top');
                 try { t = localStorage.getItem('fx-theme'); } catch (e) { }
                 if (t !== 'light' && t !== 'dark') {
                     t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
