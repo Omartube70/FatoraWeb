@@ -1,10 +1,7 @@
 /*
- * Behaviour of the public site: language and dark / light switches, mobile menu, smooth anchors, scroll progress,
- * reveal-on-scroll, scroll-spy, screenshots gallery, video player, questions, card spotlight and hero tilt.
- *
- * The pages are plain server-rendered HTML with no Blazor connection, so this file is all the script they have.
+ * All the script of the public pages, which are plain server-rendered HTML with no Blazor connection.
  * Clicks are handled once, on the document, through `data-*` attributes: switching the language replaces the whole
- * page content with the other language's, and nothing has to be wired up again.
+ * content of the page, and nothing has to be wired up again.
  */
 (function () {
     'use strict';
@@ -15,7 +12,7 @@
     var THEME_KEY = 'fx-theme';
     var THEME_COLORS = { light: '#fbfaff', dark: '#0a0916' };
 
-    // ------------------------------------------------------------------ language
+    // ---- language
 
     function readCookie(name) {
         var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -82,7 +79,7 @@
         if (theme && theme !== root.getAttribute('data-theme')) applyTheme(theme);
     });
 
-    // ------------------------------------------------------------------ theme
+    // ---- theme
 
     function applyTheme(theme) {
         root.setAttribute('data-theme', theme);
@@ -115,7 +112,7 @@
         document.startViewTransition(function () { applyTheme(next); });
     }
 
-    // ------------------------------------------------------------------ mobile menu
+    // ---- mobile menu
 
     function setMenu(open) {
         if (open) root.setAttribute('data-menu-open', '');
@@ -125,7 +122,7 @@
         if (burger) burger.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
-    // ------------------------------------------------------------------ clicks
+    // ---- clicks
 
     document.addEventListener('click', function (e) {
         var target = e.target;
@@ -190,7 +187,7 @@
         if (root.hasAttribute('data-menu-open') && window.innerWidth > 900) setMenu(false);
     });
 
-    // ------------------------------------------------------------------ scroll state
+    // ---- scroll state
 
     var scrollTicking = false;
     var pageHeight = 0;
@@ -219,11 +216,10 @@
         requestAnimationFrame(updateScroll);
     }, { passive: true });
 
-    // ------------------------------------------------------------------ reveal on scroll
+    // ---- reveal on scroll
 
-    // Switching the language replaces every element with its twin; remembering which ones were already
-    // revealed (by their position in the page) lets the new copies appear instantly instead of playing
-    // their entrance a second time.
+    // Switching the language replaces every element with its twin: the ones already revealed (known by their position in
+    // the page) appear at once instead of playing their entrance again.
     var revealed = new Set();
 
     function keyOf(el) {
@@ -262,7 +258,7 @@
         }
     }
 
-    // ------------------------------------------------------------------ scroll-spy
+    // ---- scroll-spy
 
     var spyObserver = 'IntersectionObserver' in window
         ? new IntersectionObserver(function (entries) {
@@ -279,20 +275,20 @@
         }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 })
         : null;
 
-    // ------------------------------------------------------------------ endless animations
+    // ---- endless animations
 
-    // They only run in the parts of the page that are on the screen (--fx-play in site.css). The title's moving colour is
-    // watched on its own: it is the one the browser has to redraw itself, frame by frame.
+    // They only run in the parts that are on the screen (--fx-play in site.css). The title's moving colour is watched on its
+    // own: the browser has to redraw it frame by frame.
     var liveObserver = 'IntersectionObserver' in window
         ? new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) { entry.target.toggleAttribute('data-live', entry.isIntersecting); });
         })
         : null;
 
-    // ------------------------------------------------------------------ parts below the first screen
+    // ---- parts below the first screen
 
-    // On a phone site.css leaves them out of the first layout. They follow here, one at a time, once the page has loaded and
-    // its fonts are in. Whatever jumps on the page or needs it as it really is doesn't wait: it calls layOutAll.
+    // On a phone site.css leaves them out of the first layout: they follow here, one at a time, after the page and its fonts.
+    // Whatever jumps on the page or needs exact positions calls layOutAll first.
     // The timeout is needed: while the title's colour moves, a slow phone is never idle.
     function whenIdle(work) {
         if (window.requestIdleCallback) requestIdleCallback(work, { timeout: 250 });
@@ -317,7 +313,7 @@
 
     window.addEventListener('load', function () { document.fonts.ready.then(layOutRest); });
 
-    // ------------------------------------------------------------------ new content
+    // ---- new content
 
     function scan() {
         var pending = document.querySelectorAll('[data-reveal]:not([data-fx-r])');
@@ -343,7 +339,7 @@
         else updateScroll();
     }
 
-    // ------------------------------------------------------------------ screenshots
+    // ---- screenshots
 
     var gallery = { set: 'desktop', index: 0 };
 
@@ -442,9 +438,9 @@
         document.querySelector('[data-fx-zoom]').focus({ preventScroll: true });
     }
 
-    // ------------------------------------------------------------------ videos
+    // ---- videos
 
-    // YouTube's player only loads (and YouTube only gets contacted for the video itself) once the visitor asks for a video.
+    // YouTube's player only loads once the visitor asks for a video.
     function playVideo(button) {
         var section = document.getElementById('video');
         var player = section.querySelector('.fx-player');
@@ -467,7 +463,7 @@
         shown.replaceWith(frame);
     }
 
-    // ------------------------------------------------------------------ questions
+    // ---- questions
 
     // One answer is open at a time.
     function openQuestion(button) {
@@ -477,7 +473,7 @@
         });
     }
 
-    // ------------------------------------------------------------------ the three of them together
+    // ---- the three of them together
 
     function clickWidgets(target) {
         var button;
@@ -515,7 +511,7 @@
         if (open.video) playVideo(document.querySelector('[data-fx-video="' + open.video + '"]'));
     }
 
-    // ------------------------------------------------------------------ pointer effects (spotlight, tilt)
+    // ---- pointer effects (spotlight, tilt)
 
     var tilted = null;
 
@@ -551,7 +547,7 @@
 
     document.addEventListener('pointerleave', resetTilt);
 
-    // ------------------------------------------------------------------ start
+    // ---- start
 
     scan();
 
