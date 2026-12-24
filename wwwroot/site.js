@@ -187,19 +187,27 @@
         else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) showShot(gallery.set, gallery.index - 1);
     });
 
-    window.addEventListener('resize', function () {
-        if (innerWidth > 900 && root.hasAttribute('data-menu-open')) setMenu(false);
+    window.matchMedia('(min-width: 901px)').addEventListener('change', function (e) {
+        if (e.matches && root.hasAttribute('data-menu-open')) setMenu(false);
     });
 
     // ------------------------------------------------------------------ scroll state
 
     var scrollTicking = false;
+    var pageHeight = 0;
+
+    // Noted whenever it changes: asking for the height at the wrong moment makes the browser lay the page out on the spot.
+    var heightObserver = new ResizeObserver(function () {
+        pageHeight = root.scrollHeight;
+        updateScroll();
+    });
 
     function updateScroll() {
         scrollTicking = false;
         var y = window.pageYOffset || root.scrollTop || 0;
-        var max = root.scrollHeight - window.innerHeight;
-        root.style.setProperty('--fx-scroll', max > 0 ? Math.min(1, y / max).toFixed(4) : '0');
+        var max = pageHeight - window.innerHeight;
+        // Set on the bar itself: on the page's root it restyled every element of the page on each step.
+        document.querySelector('.fx-progress').style.setProperty('--fx-scroll', max > 0 ? Math.min(1, y / max).toFixed(4) : '0');
         root.toggleAttribute('data-scrolled', y > 8);
         root.toggleAttribute('data-fab', y > 700);
     }
@@ -270,6 +278,18 @@
         }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 })
         : null;
 
+    // ------------------------------------------------------------------ endless animations
+
+    // They only run in the parts of the page that are on the screen (--fx-play in site.css). The title's moving colour is
+    // watched on its own: it is the one the browser has to redraw itself, frame by frame.
+    var liveObserver = 'IntersectionObserver' in window
+        ? new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) { entry.target.toggleAttribute('data-live', entry.isIntersecting); });
+        })
+        : null;
+
+    // ------------------------------------------------------------------ new content
+
     function scan() {
         var pending = document.querySelectorAll('[data-reveal]:not([data-fx-r])');
         for (var i = 0; i < pending.length; i++) registerReveal(pending[i]);
@@ -284,6 +304,13 @@
 
         var stage = document.querySelector('.fx-stage__view');
         if (stage && galleryObserver) galleryObserver.observe(stage);
+
+        document.querySelectorAll('.fx-main > *, .fx-grad').forEach(function (part) {
+            if (liveObserver) liveObserver.observe(part);
+            else part.setAttribute('data-live', '');
+        });
+
+        heightObserver.observe(document.querySelector('.fx'));
     }
 
     // ------------------------------------------------------------------ screenshots
@@ -496,5 +523,4 @@
     // ------------------------------------------------------------------ start
 
     scan();
-    updateScroll();
 })();

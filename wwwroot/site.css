@@ -44,6 +44,7 @@
     --fx-ease: cubic-bezier(.2, .7, .2, 1);
     --fx-font: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
     --fx-nav-h: 72px;
+    --fx-play: running;
 }
 
 html[data-theme="dark"] {
@@ -248,9 +249,25 @@ html[lang="ar"] .fx *::after {
     100% { box-shadow: 0 0 0 26px transparent; }
 }
 
+@keyframes fx-halo {
+    to { transform: scale(var(--halo)); opacity: 0; }
+}
+
 @keyframes fx-ping {
     0% { transform: scale(1); opacity: .6; }
     100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* An endless animation costs work on every frame, seen or not, so each of them takes its play state from --fx-play and
+   site.js starts the parts of the page that are on the screen. Without a script they all simply run. */
+html.fx-js .fx-main > *,
+html.fx-js .fx-grad {
+    --fx-play: paused;
+}
+
+html.fx-js .fx-main > [data-live],
+html.fx-js .fx-grad[data-live] {
+    --fx-play: running;
 }
 
 /* Reveal on scroll: hidden only while JS is available and the element hasn't been reached yet. */
@@ -780,7 +797,7 @@ html.fx-swapping .fx-nav__menu,
     inset-inline-start: -140px;
     background: radial-gradient(circle, #8b5cf6 0%, transparent 68%);
     opacity: .55;
-    animation: fx-drift-a 18s ease-in-out infinite alternate;
+    animation: fx-drift-a 18s ease-in-out infinite alternate var(--fx-play);
 }
 
 .fx-orb--2 {
@@ -790,7 +807,7 @@ html.fx-swapping .fx-nav__menu,
     inset-inline-end: -170px;
     background: radial-gradient(circle, #38bdf8 0%, transparent 68%);
     opacity: .38;
-    animation: fx-drift-b 22s ease-in-out infinite alternate;
+    animation: fx-drift-b 22s ease-in-out infinite alternate var(--fx-play);
 }
 
 .fx-orb--3 {
@@ -800,7 +817,7 @@ html.fx-swapping .fx-nav__menu,
     inset-inline-start: 34%;
     background: radial-gradient(circle, #f472b6 0%, transparent 68%);
     opacity: .26;
-    animation: fx-drift-a 26s ease-in-out infinite alternate-reverse;
+    animation: fx-drift-a 26s ease-in-out infinite alternate-reverse var(--fx-play);
 }
 
 html[data-theme="dark"] .fx-orb--1 { opacity: .4; }
@@ -866,7 +883,7 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
     inset: 0;
     border-radius: 50%;
     background: var(--fx-accent);
-    animation: fx-ping 2s ease-out infinite;
+    animation: fx-ping 2s ease-out infinite var(--fx-play);
 }
 
 .fx-hero__title {
@@ -903,7 +920,7 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: fx-sheen 7s linear infinite;
+    animation: fx-sheen 7s linear infinite var(--fx-play);
 }
 
 .fx-hero__lead {
@@ -957,7 +974,7 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
 
 .fx-float {
     position: relative;
-    animation: fx-bob 8s ease-in-out infinite;
+    animation: fx-bob 8s ease-in-out infinite var(--fx-play);
 }
 
 .fx-device {
@@ -1017,7 +1034,7 @@ html[data-theme="dark"] .fx-device__shot {
     inset: 0;
     pointer-events: none;
     background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .28) 50%, transparent 62%);
-    animation: fx-shine 7s 1.5s ease-in-out infinite;
+    animation: fx-shine 7s 1.5s ease-in-out infinite var(--fx-play);
 }
 
 .fx-chip {
@@ -1035,7 +1052,7 @@ html[data-theme="dark"] .fx-device__shot {
     font-size: .84rem;
     font-weight: 600;
     white-space: nowrap;
-    animation: fx-bob 5.5s ease-in-out infinite;
+    animation: fx-bob 5.5s ease-in-out infinite var(--fx-play);
 }
 
 .fx-chip--a { inset-block-start: 9%; inset-inline-start: -5%; }
@@ -1152,7 +1169,7 @@ html.fx-js [data-reveal][data-in]:not([data-instant]) .fx-count {
 .fx-marquee__track {
     display: flex;
     width: max-content;
-    animation: fx-marquee 46s linear infinite;
+    animation: fx-marquee 46s linear infinite var(--fx-play);
 }
 
 [dir="rtl"] .fx-marquee__track {
@@ -1250,6 +1267,7 @@ html.fx-js [data-reveal][data-in]:not([data-instant]) .fx-count {
 }
 
 .pos-scan {
+    container-type: inline-size;
     position: relative;
     display: flex;
     align-items: center;
@@ -1283,11 +1301,21 @@ html.fx-js [data-reveal][data-in]:not([data-instant]) .fx-count {
     width: 2px;
     background: #ff4d6d;
     box-shadow: 0 0 14px 3px rgba(255, 77, 109, .75);
-    animation: fx-laser 2.2s ease-in-out infinite alternate;
+    animation: fx-laser 2.2s ease-in-out infinite alternate var(--fx-play);
 }
 
+[dir="rtl"] .pos-laser {
+    animation-name: fx-laser-rtl;
+}
+
+/* To 80% of the label (cqi = 1% of its width) by transform: changing the line's position instead made the browser lay the
+   page out again on every frame. */
 @keyframes fx-laser {
-    to { inset-inline-start: 80%; }
+    to { transform: translateX(62cqi); }
+}
+
+@keyframes fx-laser-rtl {
+    to { transform: translateX(-62cqi); }
 }
 
 .pos-lines {
@@ -1301,7 +1329,7 @@ html.fx-js [data-reveal][data-in]:not([data-instant]) .fx-count {
     border-bottom: 1px dashed var(--fx-line);
     font-size: .84rem;
     color: var(--fx-ink-2);
-    animation: fx-line-in 6.4s ease-in-out infinite backwards;
+    animation: fx-line-in 6.4s ease-in-out infinite backwards var(--fx-play);
     animation-delay: calc(var(--i) * .55s);
 }
 
@@ -1436,7 +1464,7 @@ html.fx-js [data-instant] .chart-line path {
 
 .ring {
     border: 2px solid color-mix(in srgb, var(--fx-brand) 45%, transparent);
-    animation: fx-ring 3.6s ease-out infinite;
+    animation: fx-ring 3.6s ease-out infinite var(--fx-play);
 }
 
 .ring--2 { animation-delay: 1.2s; }
@@ -1474,7 +1502,7 @@ html.fx-js [data-instant] .chart-line path {
     font-size: .76rem;
     font-weight: 700;
     box-shadow: 0 8px 18px -6px rgba(18, 184, 134, .7);
-    animation: fx-pop 5s ease-in-out infinite;
+    animation: fx-pop 5s ease-in-out infinite var(--fx-play);
 }
 
 .offline-badge .fx-i {
@@ -1847,10 +1875,25 @@ html[data-theme="dark"] .fx-stage__view {
     width: 92px;
     height: 92px;
     margin: auto;
+    isolation: isolate;
+    transition: transform .35s var(--fx-ease);
+}
+
+/* The button's disc, and behind it a paler one that grows 26px past its edge and fades. */
+.fx-player__play::before,
+.fx-player__play::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     border-radius: 50%;
     background: var(--fx-grad);
-    animation: fx-pulse 2.2s ease-out infinite;
-    transition: transform .35s var(--fx-ease);
+}
+
+.fx-player__play::before {
+    --halo: 1.565;
+    background: color-mix(in srgb, var(--fx-brand) 55%, transparent);
+    animation: fx-halo 2.2s ease-out infinite var(--fx-play);
 }
 
 .fx-player__play .fx-i {
@@ -1911,7 +1954,7 @@ html[data-theme="dark"] .fx-stage__view {
     z-index: -2;
     border-radius: 30px;
     background: conic-gradient(from var(--fx-angle), #6c4cf1, #38bdf8, #12b886, #f472b6, #6c4cf1);
-    animation: fx-spin 7s linear infinite;
+    animation: fx-spin 7s linear infinite var(--fx-play);
 }
 
 .fx-price::after {
@@ -2517,7 +2560,7 @@ html[data-theme="dark"] .fx-stage__view {
     inset-inline-start: -90px;
     background: radial-gradient(circle, #38bdf8, transparent 66%);
     opacity: .6;
-    animation: fx-drift-a 14s ease-in-out infinite alternate;
+    animation: fx-drift-a 14s ease-in-out infinite alternate var(--fx-play);
 }
 
 .fx-orb--cta2 {
@@ -2527,7 +2570,7 @@ html[data-theme="dark"] .fx-stage__view {
     inset-inline-end: -80px;
     background: radial-gradient(circle, #f472b6, transparent 66%);
     opacity: .55;
-    animation: fx-drift-b 16s ease-in-out infinite alternate;
+    animation: fx-drift-b 16s ease-in-out infinite alternate var(--fx-play);
 }
 
 .fx-cta__title {
@@ -2757,7 +2800,7 @@ html[data-fab] .fx-fab__top {
     width: .85em;
     height: .85em;
     color: var(--fx-brand);
-    animation: fx-bob 3.2s ease-in-out infinite;
+    animation: fx-bob 3.2s ease-in-out infinite var(--fx-play);
 }
 
 .fx-notfound__code span .fx-i {
@@ -2959,6 +3002,10 @@ html[data-fab] .fx-fab__top {
     .fx-player__play {
         width: 72px;
         height: 72px;
+    }
+
+    .fx-player__play::before {
+        --halo: 1.722;
     }
 
     .fx-price {
