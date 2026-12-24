@@ -19,17 +19,14 @@
             </a>
 
             <h1 class="fx-hero__title" style="--d:.06s">
-                @T("أدِر محلّك بالكامل", "Run your whole shop")
-                <span class="fx-grad">
-                    @if (Ar)
-                    {
-                        @:من شاشة <br class="fx-hero__break" />واحدة ذكية
-                    }
-                    else
-                    {
-                        @:from one smart screen
-                    }
-                </span>
+                @if (Ar)
+                {
+                    @:أدِر محلّك بالكامل <span class="fx-grad">من شاشة <br class="fx-hero__break" />واحدة ذكية</span>
+                }
+                else
+                {
+                    @:Run your <br class="fx-hero__break--first" />whole shop <span class="fx-grad">from one <br class="fx-hero__break--second" />smart screen</span>
+                }
             </h1>
 
             <p class="fx-hero__lead" style="--d:.12s">

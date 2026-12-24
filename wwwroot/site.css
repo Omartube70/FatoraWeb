@@ -932,8 +932,8 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
     line-height: 1.38;
 }
 
-/* The Arabic title breaks at the same place in any font: one line in the single-column layout, two next to the picture.
-   Left to the browser, it took a line more or less until the web font arrived, and the whole screen moved with it. */
+/* The title breaks at the same place in any font. Left to the browser, it took a line more or less until the web font arrived,
+   and the whole screen moved with it. Arabic: one line in the single-column layout, two next to the picture. */
 @media (min-width: 360px) {
     [dir="rtl"] .fx-hero__title {
         white-space: nowrap;
@@ -942,6 +942,26 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
 
 @media (max-width: 1080px) {
     .fx-hero__break {
+        display: none;
+    }
+}
+
+/* English: next to the picture and on small phones each half takes two lines; in between, one line as soon as the web font
+   fits on it (388px and 417px, in em because the title grows with the visitor's own text size). */
+@media (min-width: 24.25em) {
+    [dir="ltr"] .fx-hero__title {
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 24.25em) and (max-width: 1080px) {
+    .fx-hero__break--first {
+        display: none;
+    }
+}
+
+@media (min-width: 26.06em) and (max-width: 1080px) {
+    .fx-hero__break--second {
         display: none;
     }
 }
@@ -988,6 +1008,20 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
 
 .fx-hero__trust .fx-i {
     color: var(--fx-accent);
+}
+
+/* The English paragraph and the promises under the buttons wrap where their words end. Until the web font arrives they are
+   shown in a font the visitor already has, widened to match it, so they keep their number of lines:
+   Arial or one of its Linux twins, Roboto on Android. */
+@font-face {
+    font-family: 'Fatora Stand-in';
+    src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Arimo-Regular'), local('Roboto'), local('Roboto-Regular');
+    size-adjust: 105.8%;
+}
+
+[dir="ltr"] .fx-hero__lead,
+[dir="ltr"] .fx-hero__trust {
+    font-family: 'Plus Jakarta Sans', 'Fatora Stand-in', var(--fx-font);
 }
 
 .fx-hero__visual {
