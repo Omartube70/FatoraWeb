@@ -42,6 +42,10 @@ builder.Services
 builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery();
 
+// How long a browser remembers to come here over HTTPS only. A year is what browsers ask for (the default is 30 days).
+// Not for subdomains and not for the preload list: the domain above this one belongs to the host.
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
+
 // ============================================================
 // Fatora API client (typed HttpClients backed by IHttpClientFactory)
 // ============================================================
@@ -141,9 +145,18 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+// Every answer: the browser takes a file for what we say it is, and a page of another site that opened ours has no hold on
+// its window. "allow-popups" is for the YouTube player, whose links open windows of their own.
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups";
+    return next(context);
+});
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
