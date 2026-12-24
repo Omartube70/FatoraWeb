@@ -1,6 +1,5 @@
 @namespace Fatora.Components.Site
 @inherits FxComponentBase
-@inject IJSRuntime JS
 
 <section class="fx-section fx-showcase" id="gallery" data-spy="gallery">
     <div class="fx-container">
@@ -9,108 +8,78 @@
                      Subtitle="@T("شاشات حقيقية من البرنامج على الكمبيوتر والموبايل: من الكاشير إلى لوحة التحكم والتقارير.", "Real screens from the app on desktop and on mobile: from the cashier to the dashboard and reports.")" />
 
         <div class="fx-seg-wrap" data-reveal>
-            <div class="fx-seg @(_mobile ? "is-mobile" : null)" role="tablist" aria-label="@T("اختر المنصة", "Choose a platform")">
+            <div class="fx-seg" role="tablist" aria-label="@T("اختر المنصة", "Choose a platform")">
                 <span class="fx-seg__thumb" aria-hidden="true"></span>
-                <button type="button" role="tab" class="fx-seg__btn @(!_mobile ? "is-active" : null)" aria-selected="@(!_mobile ? "true" : "false")"
-                        @onclick="() => SetPlatform(false)">
+                <button type="button" role="tab" class="fx-seg__btn is-active" aria-selected="true" data-fx-platform="desktop">
                     <FxIcon Path="@Icons.Material.Filled.DesktopWindows" />
                     @T("الكمبيوتر", "Desktop")
                 </button>
-                <button type="button" role="tab" class="fx-seg__btn @(_mobile ? "is-active" : null)" aria-selected="@(_mobile ? "true" : "false")"
-                        @onclick="() => SetPlatform(true)">
+                <button type="button" role="tab" class="fx-seg__btn" aria-selected="false" data-fx-platform="mobile">
                     <FxIcon Path="@Icons.Material.Filled.PhoneAndroid" />
                     @T("الموبايل", "Mobile")
                 </button>
             </div>
         </div>
 
-        @{
-            RenderFragment images = @<text>
-                @for (var i = 0; i < Shots.Length; i++)
-                {
-                    var shot = Shots[i];
-                    <img @key="Src(shot)" class="fx-stage__img @(i == _index ? "is-active" : null)" src="@Src(shot)"
-                         width="@(_mobile ? 1170 : 1920)" height="@(_mobile ? 2532 : 1080)"
-                         alt="@T(shot.TitleAr, shot.TitleEn)" loading="@(i == 0 ? "eager" : "lazy")" />
-                }
-            </text>;
-        }
-
-        <div class="fx-stage @(_mobile ? "fx-stage--phone" : null)" data-reveal="zoom">
+        @* Both platforms are in the page and site.js shows one of them. Only the first picture loads by itself:
+           the others wait in data-src until the visitor reaches the gallery. *@
+        <div class="fx-stage" data-reveal="zoom">
             <div class="fx-stage__bar">
                 <span class="fx-stage__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="fx-stage__title">@T(Current.TitleAr, Current.TitleEn)</span>
-                <span class="fx-stage__count" dir="ltr">@(_index + 1) / @Shots.Length</span>
+                <span class="fx-stage__title">@T(DesktopShots[0].TitleAr, DesktopShots[0].TitleEn)</span>
+                <span class="fx-stage__count" dir="ltr">1 / @DesktopShots.Length</span>
             </div>
 
             <div class="fx-stage__view">
-                @if (_mobile)
-                {
-                    <div class="fx-phone">
-                        <span class="fx-phone__cam" aria-hidden="true"></span>
-                        <div class="fx-phone__screen">@images</div>
-                    </div>
-                }
-                else
-                {
-                    @images
-                }
+                <div data-fx-set="desktop">@Pictures(DesktopShots, mobile: false)</div>
+                <div class="fx-phone" data-fx-set="mobile" hidden>
+                    <span class="fx-phone__cam" aria-hidden="true"></span>
+                    <div class="fx-phone__screen">@Pictures(MobileShots, mobile: true)</div>
+                </div>
 
-                <button type="button" class="fx-stage__nav fx-stage__nav--prev" @onclick="Previous" aria-label="@T("السابق", "Previous")">
+                <button type="button" class="fx-stage__nav fx-stage__nav--prev" data-fx-step="-1" aria-label="@T("السابق", "Previous")">
                     <FxIcon Path="@Icons.Material.Filled.ChevronLeft" Class="fx-flip" />
                 </button>
-                <button type="button" class="fx-stage__nav fx-stage__nav--next" @onclick="Next" aria-label="@T("التالي", "Next")">
+                <button type="button" class="fx-stage__nav fx-stage__nav--next" data-fx-step="1" aria-label="@T("التالي", "Next")">
                     <FxIcon Path="@Icons.Material.Filled.ChevronRight" Class="fx-flip" />
                 </button>
-                <button type="button" class="fx-stage__zoom" @onclick="OpenLightbox" aria-label="@T("تكبير الصورة", "Enlarge image")">
+                <button type="button" class="fx-stage__zoom" data-fx-zoom aria-label="@T("تكبير الصورة", "Enlarge image")">
                     <FxIcon Path="@Icons.Material.Filled.ZoomIn" />
                 </button>
             </div>
 
-            <p class="fx-stage__caption">@T(Current.TextAr, Current.TextEn)</p>
+            <p class="fx-stage__caption">@T(DesktopShots[0].TextAr, DesktopShots[0].TextEn)</p>
         </div>
 
-        <div class="fx-thumbs @(_mobile ? "fx-thumbs--phone" : null)" role="tablist" aria-label="@T("اختر شاشة", "Choose a screen")" data-reveal style="--d:.1s">
-            @for (var i = 0; i < Shots.Length; i++)
-            {
-                var index = i;
-                var shot = Shots[i];
-                <button @key="Src(shot)" type="button" role="tab" class="fx-thumb @(i == _index ? "is-active" : null)" aria-selected="@(i == _index ? "true" : "false")"
-                        @onclick="() => Select(index)">
-                    <img src="@Src(shot)" alt="" loading="lazy" width="@(_mobile ? 117 : 160)" height="@(_mobile ? 253 : 90)" />
-                    <span>@T(shot.TitleAr, shot.TitleEn)</span>
-                </button>
-            }
+        <div data-reveal style="--d:.1s">
+            @Thumbs(DesktopShots, mobile: false)
+            @Thumbs(MobileShots, mobile: true)
         </div>
 
-        @if (_mobile)
-        {
-            <p class="fx-note">@T("لقطات الموبايل مأخوذة ببيانات تجريبية.", "The mobile screenshots use sample data.")</p>
-        }
+        <p class="fx-note" data-fx-set="mobile" hidden>@T("لقطات الموبايل مأخوذة ببيانات تجريبية.", "The mobile screenshots use sample data.")</p>
     </div>
 
-    @if (_zoom)
-    {
-        <div class="fx-lightbox @(_mobile ? "fx-lightbox--phone" : null)" role="dialog" aria-modal="true" aria-label="@T(Current.TitleAr, Current.TitleEn)"
-             tabindex="-1" @ref="_lightbox" @onclick="CloseLightbox" @onkeydown="OnKeyDown">
-            <button type="button" class="fx-lightbox__close" @onclick="CloseLightbox" @onclick:stopPropagation="true" aria-label="@T("إغلاق", "Close")">
+    @* The enlarged picture: site.js puts a copy of this on the page while it is open. *@
+    <template data-fx-lightbox>
+        <div class="fx-lightbox" role="dialog" aria-modal="true" tabindex="-1">
+            <button type="button" class="fx-lightbox__close" data-fx-close aria-label="@T("إغلاق", "Close")">
                 <FxIcon Path="@Icons.Material.Filled.Close" />
             </button>
-            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--prev" @onclick="Previous" @onclick:stopPropagation="true" aria-label="@T("السابق", "Previous")">
+            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--prev" data-fx-step="-1" aria-label="@T("السابق", "Previous")">
                 <FxIcon Path="@Icons.Material.Filled.ChevronLeft" Class="fx-flip" />
             </button>
-            <figure class="fx-lightbox__fig" @onclick:stopPropagation="true">
-                <img src="@Src(Current)" alt="@T(Current.TitleAr, Current.TitleEn)" />
+            <figure class="fx-lightbox__fig">
+                <img alt="" />
                 <figcaption>
-                    <strong>@T(Current.TitleAr, Current.TitleEn)</strong>
-                    <span>@T(Current.TextAr, Current.TextEn)</span>
+                    <strong></strong>
+                    <span></span>
                 </figcaption>
             </figure>
-            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--next" @onclick="Next" @onclick:stopPropagation="true" aria-label="@T("التالي", "Next")">
+            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--next" data-fx-step="1" aria-label="@T("التالي", "Next")">
                 <FxIcon Path="@Icons.Material.Filled.ChevronRight" Class="fx-flip" />
             </button>
         </div>
-    }
+    </template>
 </section>
 
 @code {
@@ -168,68 +137,30 @@
             "Side menu", "Every area of the app in one menu: main, inventory, finance, customers & team, plus sync and settings."),
     ];
 
-    private bool _mobile;
-    private int _index;
-    private bool _zoom;
-    private bool _focusLightbox;
-    private bool _scrollThumb;
-    private ElementReference _lightbox;
+    private string Src(Shot shot, bool mobile) => $"/images/screens/{(mobile ? "mobile" : "desktop")}/{(Ar ? "ar" : "en")}/{shot.File}.png";
 
-    private Shot[] Shots => _mobile ? MobileShots : DesktopShots;
-
-    private Shot Current => Shots[_index];
-
-    private string Src(Shot shot) => $"/images/screens/{(_mobile ? "mobile" : "desktop")}/{(Ar ? "ar" : "en")}/{shot.File}.png";
-
-    private void SetPlatform(bool mobile)
-    {
-        if (_mobile == mobile) return;
-        _mobile = mobile;
-        _index = 0;
-        _scrollThumb = true;
-    }
-
-    private void Select(int index)
-    {
-        _index = index;
-        _scrollThumb = true;
-    }
-
-    private void Next() => Select((_index + 1) % Shots.Length);
-
-    private void Previous() => Select((_index - 1 + Shots.Length) % Shots.Length);
-
-    private void OpenLightbox()
-    {
-        _zoom = true;
-        _focusLightbox = true;
-    }
-
-    private void CloseLightbox() => _zoom = false;
-
-    private void OnKeyDown(KeyboardEventArgs e)
-    {
-        // In Arabic the "forward" direction is leftwards, so the arrow keys follow the reading direction.
-        var forward = Ar ? "ArrowLeft" : "ArrowRight";
-        var backward = Ar ? "ArrowRight" : "ArrowLeft";
-
-        if (e.Key == "Escape") CloseLightbox();
-        else if (e.Key == forward) Next();
-        else if (e.Key == backward) Previous();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_focusLightbox)
+    private RenderFragment Pictures(Shot[] shots, bool mobile) => @<text>
+        @for (var i = 0; i < shots.Length; i++)
         {
-            _focusLightbox = false;
-            await _lightbox.FocusAsync();
+            var shot = shots[i];
+            var first = i == 0 && !mobile;
+            <img class="fx-stage__img @(i == 0 ? "is-active" : null)" src="@(first ? Src(shot, mobile) : null)" data-src="@(first ? null : Src(shot, mobile))"
+                 width="@(mobile ? 1170 : 1920)" height="@(mobile ? 2532 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
         }
+    </text>;
 
-        if (_scrollThumb)
-        {
-            _scrollThumb = false;
-            await JS.InvokeVoidAsync("fx.centerThumb");
-        }
-    }
+    private RenderFragment Thumbs(Shot[] shots, bool mobile) => @<text>
+        <div class="fx-thumbs @(mobile ? "fx-thumbs--phone" : null)" role="tablist" aria-label="@T("اختر شاشة", "Choose a screen")"
+             data-fx-set="@(mobile ? "mobile" : "desktop")" hidden="@mobile">
+            @for (var i = 0; i < shots.Length; i++)
+            {
+                var shot = shots[i];
+                <button type="button" role="tab" class="fx-thumb @(i == 0 ? "is-active" : null)" aria-selected="@(i == 0 ? "true" : "false")"
+                        data-fx-shot="@i" data-text="@T(shot.TextAr, shot.TextEn)" data-full="@Src(shot, mobile)">
+                    <img src="@Src(shot, mobile)" alt="" loading="lazy" width="@(mobile ? 117 : 160)" height="@(mobile ? 253 : 90)" />
+                    <span>@T(shot.TitleAr, shot.TitleEn)</span>
+                </button>
+            }
+        </div>
+    </text>;
 }

@@ -9,30 +9,25 @@
 
         <div class="fx-tuts">
             <div class="fx-tuts__stage" data-reveal="zoom">
-                <div class="fx-player @(Current.Short ? "fx-player--short" : null)">
-                    @if (_playing)
-                    {
-                        <iframe @key="Current.Id" class="fx-player__frame"
-                                src="https://www.youtube-nocookie.com/embed/@Current.Id?autoplay=1&rel=0&modestbranding=1"
-                                title="@T(Current.TitleAr, Current.TitleEn)"
+                <div class="fx-player">
+                    <button type="button" class="fx-player__poster" data-fx-play aria-label="@T("تشغيل الفيديو", "Play the video")">
+                        <img src="https://i.ytimg.com/vi/@Videos[0].Id/hqdefault.jpg" alt="" loading="lazy" />
+                        <span class="fx-player__shade"></span>
+                        <span class="fx-player__play"><FxIcon Path="@Icons.Material.Filled.PlayArrow" /></span>
+                        <span class="fx-player__label">@T(Videos[0].TitleAr, Videos[0].TitleEn)</span>
+                    </button>
+                    @* The player only loads (and YouTube only gets contacted for the video itself) once the visitor presses play. *@
+                    <template>
+                        <iframe class="fx-player__frame" data-src="https://www.youtube-nocookie.com/embed/{id}?autoplay=1&rel=0&modestbranding=1"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                 allowfullscreen></iframe>
-                    }
-                    else
-                    {
-                        <button type="button" class="fx-player__poster" @onclick="Play" aria-label="@T("تشغيل الفيديو", "Play the video")">
-                            <img src="https://i.ytimg.com/vi/@Current.Id/hqdefault.jpg" alt="" loading="lazy" />
-                            <span class="fx-player__shade"></span>
-                            <span class="fx-player__play"><FxIcon Path="@Icons.Material.Filled.PlayArrow" /></span>
-                            <span class="fx-player__label">@T(Current.TitleAr, Current.TitleEn)</span>
-                        </button>
-                    }
+                    </template>
                 </div>
 
                 <div class="fx-tuts__meta">
-                    <h3>@T(Current.TitleAr, Current.TitleEn)</h3>
-                    <p>@T(Current.TextAr, Current.TextEn)</p>
-                    <a class="fx-link" href="https://youtu.be/@Current.Id" target="_blank" rel="noopener">
+                    <h3>@T(Videos[0].TitleAr, Videos[0].TitleEn)</h3>
+                    <p>@T(Videos[0].TextAr, Videos[0].TextEn)</p>
+                    <a class="fx-link" href="https://youtu.be/@Videos[0].Id" target="_blank" rel="noopener">
                         <FxIcon Path="@Icons.Material.Filled.OpenInNew" />
                         @T("افتح على يوتيوب", "Open on YouTube")
                     </a>
@@ -42,11 +37,10 @@
             <ol class="fx-tuts__list" data-reveal style="--d:.1s">
                 @for (var i = 0; i < Videos.Length; i++)
                 {
-                    var index = i;
                     var v = Videos[i];
                     <li>
-                        <button type="button" class="fx-tut @(i == _index ? "is-active" : null)" aria-current="@(i == _index ? "true" : "false")"
-                                @onclick="() => Choose(index)">
+                        <button type="button" class="fx-tut @(i == 0 ? "is-active" : null)" aria-current="@(i == 0 ? "true" : "false")"
+                                data-fx-video="@v.Id" data-short="@v.Short">
                             <span class="fx-tut__num">@(i + 1)</span>
                             <span class="fx-tut__body">
                                 <strong>@T(v.TitleAr, v.TitleEn)</strong>
@@ -91,19 +85,4 @@
             "تفعيل المزامنة", "ربط الكمبيوتر والموبايل ببعض عبر السيرفر.",
             "Turn on sync", "Link the desktop and the mobile app together through the server."),
     ];
-
-    private int _index;
-
-    // The player only loads (and YouTube only gets contacted for the video itself) once the visitor presses play.
-    private bool _playing;
-
-    private Video Current => Videos[_index];
-
-    private void Play() => _playing = true;
-
-    private void Choose(int index)
-    {
-        _index = index;
-        _playing = true;
-    }
 }

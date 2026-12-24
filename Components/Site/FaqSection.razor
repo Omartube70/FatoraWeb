@@ -10,13 +10,12 @@
         <div class="fx-acc">
             @for (var i = 0; i < Items.Length; i++)
             {
-                var index = i;
                 var item = Items[i];
-                var open = _open == i;
+                var open = i == 0;
                 <div class="fx-acc__item @(open ? "is-open" : null)" data-reveal style="--d:@((i * 0.04).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))s">
                     <h3>
                         <button type="button" class="fx-acc__q" id="faq-q-@i" aria-expanded="@(open ? "true" : "false")" aria-controls="faq-a-@i"
-                                @onclick="() => Toggle(index)">
+                                data-fx-question>
                             <span>@T(item.QAr, item.QEn)</span>
                             <span class="fx-acc__chev"><FxIcon Path="@Icons.Material.Filled.ExpandMore" /></span>
                         </button>
@@ -93,8 +92,4 @@
             "Can several users work with different permissions?",
             "<strong>Absolutely!</strong> Create multiple accounts with different roles and permission levels for your team, for proper security and accountability."),
     ];
-
-    private int _open = 0;
-
-    private void Toggle(int index) => _open = _open == index ? -1 : index;
 }

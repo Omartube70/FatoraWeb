@@ -131,6 +131,10 @@ html[lang="ar"] .fx *::after {
     outline: none;
 }
 
+.fx [hidden] {
+    display: none;
+}
+
 .fx img,
 .fx svg {
     max-width: 100%;
@@ -628,7 +632,7 @@ html[data-menu-open] .fx-burger span:nth-child(3) { transform: translateY(-7px) 
     to { clip-path: circle(var(--fx-vr, 150vmax) at var(--fx-vx, 50%) var(--fx-vy, 50%)); }
 }
 
-/* Language switch: the content fades for a beat while the new texts arrive. */
+/* Language switch: the content fades for a beat while the new texts are swapped in. */
 .fx-main,
 .fx-footer,
 .fx-nav__menu,
@@ -639,7 +643,7 @@ html[data-menu-open] .fx-burger span:nth-child(3) { transform: translateY(-7px) 
 html.fx-swapping .fx-main,
 html.fx-swapping .fx-footer,
 html.fx-swapping .fx-nav__menu,
-html.fx-swapping .fx-tool--lang span {
+.fx-tool--lang[aria-busy] span {
     opacity: 0;
 }
 

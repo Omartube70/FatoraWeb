@@ -80,22 +80,23 @@
         </script>
     }
 
-    <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["base.css"]" />
     <link rel="stylesheet" href="@Assets["site.css"]" />
-    <link rel="stylesheet" href="@Assets["Fatora.styles.css"]" />
+    @if (_renderMode is not null)
+    {
+        <ResourcePreloader />
+        <link rel="stylesheet" href="@Assets["Fatora.styles.css"]" />
+        <ImportMap />
+    }
     @if (_isAdmin)
     {
         <link rel="stylesheet" href="@Assets["admin.css"]" />
     }
-    <ImportMap />
-    @* Interactive so the page title and <meta> tags follow the language when it is switched. *@
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="_renderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
-    <ReconnectModal />
+    <Routes @rendermode="_renderMode" />
     @if (_isAdmin)
     {
         <script src="_content/MudBlazor/MudBlazor.min.js"></script>
@@ -104,7 +105,11 @@
     {
         <script src="@Assets["site.js"]"></script>
     }
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @if (_renderMode is not null)
+    {
+        <ReconnectModal />
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+    }
 </body>
 
 </html>
@@ -119,8 +124,13 @@
     private string _lang = "en";
     private string? _dir;
 
+    // Only the admin panel needs a live connection. On a public page it cost every visitor blazor.web.js, a second
+    // copy of the page over the socket and a full rebuild of what was already on screen (see Pages/_Imports.razor).
+    private IComponentRenderMode? _renderMode;
+
     protected override void OnInitialized()
     {
+        _renderMode = HttpContext?.AcceptsInteractiveRouting() == false ? null : InteractiveServer;
         _isAdmin = HttpContext?.Request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase) ?? false;
         if (_isAdmin)
         {
