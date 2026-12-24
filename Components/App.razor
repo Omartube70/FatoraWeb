@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@inject SiteStyles Styles
+<!DOCTYPE html>
 <html lang="@_lang" dir="@_dir">
 
 <head>
@@ -31,9 +32,13 @@
         </script>
 
         <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="@Assets["base.css"]" />
+        <link rel="stylesheet" href="@Assets["site.css"]" />
     }
     else
     {
+        <style>@Styles.Css</style>
+
         @* Applies the saved (or system) theme before the first paint so the page never flashes the wrong colours. *@
         <script>
             (function () {
@@ -78,8 +83,6 @@
         </script>
     }
 
-    <link rel="stylesheet" href="@Assets["base.css"]" />
-    <link rel="stylesheet" href="@Assets["site.css"]" />
     @if (_renderMode is not null)
     {
         <ResourcePreloader />

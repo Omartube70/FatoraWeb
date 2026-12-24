@@ -1,9 +1,14 @@
+using System.IO.Compression;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using Fatora.Components;
 using Fatora.Services.Api;
 using Fatora.Services.Auth;
 using Fatora.Services.Formatting;
 using Fatora.Services.Downloads;
+using Fatora.Services.Styles;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.ResponseCompression;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -109,6 +114,22 @@ builder.Services.AddHttpClient(nameof(DesktopReleaseService), client =>
 });
 builder.Services.AddSingleton<DesktopReleaseService>();
 
+// ============================================================
+// Size of the public pages
+// ============================================================
+builder.Services.AddSingleton<SiteStyles>();
+
+// Arabic goes out as it is written, not as &#x...; codes (8 bytes a letter instead of 2). < > & " ' are still encoded.
+builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));
+
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ["text/html"];
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+
 builder.Services.AddScoped<CurrentAdminService>();
 builder.Services.AddScoped<ShopDirectory>();
 builder.Services.AddSingleton<CurrencyService>();
@@ -125,6 +146,10 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+// The host compresses each 4 KB of a page on its own, which sends twice the size. The public pages are compressed here
+// instead, as one piece; the admin panel is left to the host.
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase), site => site.UseResponseCompression());
 
 app.UseAuthentication();
 app.UseAuthorization();
