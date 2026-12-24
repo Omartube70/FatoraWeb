@@ -140,6 +140,11 @@ html[lang="ar"] .fx *::after {
     max-width: 100%;
 }
 
+/* A <picture> only chooses the file: the <img> inside is laid out as if it stood alone. */
+.fx picture {
+    display: contents;
+}
+
 .fx ul,
 .fx ol {
     list-style: none;

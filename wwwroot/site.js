@@ -293,6 +293,8 @@
     function loadPictures(pictures) {
         pictures.forEach(function (img) {
             if (!img.hasAttribute('data-src')) return;
+            var light = img.previousElementSibling;
+            light.srcset = light.getAttribute('data-srcset');
             img.src = img.getAttribute('data-src');
             img.removeAttribute('data-src');
         });

@@ -14,11 +14,17 @@
                 <figure class="fx-client" data-reveal data-spot style="--d:@((i * 0.08).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))s;--c:var(--c-@c.Tone)">
                     <div class="fx-client__media">
                         <div class="fx-client__photo">
-                            <img src="/images/clients/@c.Main" alt="@T(c.MainAltAr, c.MainAltEn)" style="object-position:@c.MainPosition"
-                                 width="1600" height="1100" loading="lazy" />
+                            <picture>
+                                <source type="image/avif" srcset="@Srcset($"clients/{c.Main}", 400, 800)" sizes="(min-width: 1081px) 380px, (min-width: 721px) 50vw, calc(100vw - 2.5rem)" />
+                                <img src="@Assets[$"images/clients/{c.Main}.jpg"]" alt="@T(c.MainAltAr, c.MainAltEn)" style="object-position:@c.MainPosition"
+                                     width="1600" height="1100" loading="lazy" />
+                            </picture>
                         </div>
-                        <img class="fx-client__inset" src="/images/clients/@c.Inset" alt="@T(c.InsetAltAr, c.InsetAltEn)" style="object-position:@c.InsetPosition"
-                             width="400" height="500" loading="lazy" />
+                        <picture>
+                            <source type="image/avif" srcset="@Assets[$"images/clients/{c.Inset}-320.avif"]" />
+                            <img class="fx-client__inset" src="@Assets[$"images/clients/{c.Inset}.jpg"]" alt="@T(c.InsetAltAr, c.InsetAltEn)" style="object-position:@c.InsetPosition"
+                                 width="400" height="500" loading="lazy" />
+                        </picture>
                     </div>
 
                     <div class="fx-client__body">
@@ -46,6 +52,7 @@
 
 @code {
     // Real customers: the photos come from their shops, and the quotes are their own words (see wwwroot/images/clients).
+    // tools/optimize-images.py cuts their light copies to the same positions as here.
     // A customer who hasn't left a written opinion (yet) gets a plain description of the photo instead of an invented quote.
     private record Client(
         string Tone,
@@ -66,8 +73,8 @@
             "Honestly, an excellent system, very easy to use, and the technical support is excellent. I've tried more than one program, but this one really is excellent, and Eng. Omar is great to deal with.",
             "", "",
             "كريم النجار", "Kareem Elnaggar",
-            "naggar-shop.jpg", "50% 40%", "واجهة النجار ماركت", "The El Naggar Market storefront",
-            "naggar-system.jpg", "50% 35%", "فاتورة يعمل على كاشير النجار ماركت", "Fatora running at the El Naggar Market counter"),
+            "naggar-shop", "50% 40%", "واجهة النجار ماركت", "The El Naggar Market storefront",
+            "naggar-system", "50% 35%", "فاتورة يعمل على كاشير النجار ماركت", "Fatora running at the El Naggar Market counter"),
 
         new("teal",
             "القدس جروب", "Al-Quds Group",
@@ -76,8 +83,8 @@
             "فاتورة يعمل على كاشير القدس جروب بشاشة لمس وطابعة حرارية.",
             "Fatora running at the Al-Quds Group counter on a touch screen with a thermal printer.",
             "أ. أحمد", "Mr. Ahmed",
-            "quds-shop.jpg", "38% 50%", "داخل محل القدس جروب لمهمات المصاعد", "Inside the Al-Quds Group elevator-supplies shop",
-            "quds-system.jpg", "50% 50%", "جهاز الكاشير بفاتورة وطابعة الإيصالات", "The Fatora cashier terminal and receipt printer"),
+            "quds-shop", "38% 50%", "داخل محل القدس جروب لمهمات المصاعد", "Inside the Al-Quds Group elevator-supplies shop",
+            "quds-system", "50% 50%", "جهاز الكاشير بفاتورة وطابعة الإيصالات", "The Fatora cashier terminal and receipt printer"),
 
         new("amber",
             "عباد الرحمن ماركت ومطعم البرنس", "Ebad El-Rahman Market & El Prince Restaurant",
@@ -86,7 +93,7 @@
             "The restaurant team is full of praise for the program.",
             "", "",
             "أ. كريم", "Mr. Kareem",
-            "prince-shop.jpg", "50% 78%", "واجهة مطعم البرنس", "The El Prince Restaurant storefront",
-            "ebad-system.jpg", "50% 50%", "فاتورة يعمل على كاشير عباد الرحمن ماركت", "Fatora running at the Ebad El-Rahman Market counter"),
+            "prince-shop", "50% 78%", "واجهة مطعم البرنس", "The El Prince Restaurant storefront",
+            "ebad-system", "50% 50%", "فاتورة يعمل على كاشير عباد الرحمن ماركت", "Fatora running at the Ebad El-Rahman Market counter"),
     ];
 }

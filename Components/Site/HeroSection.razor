@@ -62,8 +62,12 @@
                         <i></i><i></i><i></i>
                         <span>Fatora POS</span>
                     </div>
-                    <img class="fx-device__shot" src="/images/screens/desktop/@(Ar ? "ar" : "en")/cashier.png" width="1920" height="1080"
-                         alt="@T("شاشة الكاشير في برنامج فاتورة", "The Fatora POS cashier screen")" fetchpriority="high" />
+                    <picture>
+                        <source type="image/avif" srcset="@Srcset($"screens/desktop/{Lang}/cashier", 720, 1280, 1920)"
+                                sizes="(min-width: 1081px) 590px, (min-width: 800px) 760px, calc(100vw - 2.5rem)" />
+                        <img class="fx-device__shot" src="@Assets[$"images/screens/desktop/{Lang}/cashier.png"]" width="1920" height="1080"
+                             alt="@T("شاشة الكاشير في برنامج فاتورة", "The Fatora POS cashier screen")" fetchpriority="high" />
+                    </picture>
                     <span class="fx-device__shine" aria-hidden="true"></span>
                 </div>
 

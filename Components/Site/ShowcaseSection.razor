@@ -83,7 +83,7 @@
 </section>
 
 @code {
-    private record Shot(string File, string TitleAr, string TextAr, string TitleEn, string TextEn);
+    private record Shot(string File, string TitleAr, string TextAr, string TitleEn, string TextEn, int Width = 1920);
 
     // Desktop: rendered from the real desktop app (every form drawn off-screen with DrawToBitmap).
     // Mobile: rendered from the real Flutter screens with sample data. One folder per language for both.
@@ -102,7 +102,7 @@
         new("invoices", "الفواتير", "سجل الفواتير مع إجمالي الإيرادات وطرق الدفع (نقدي، محفظة، تقسيط، آجل) وحالة الطلبات، مع بحث وتصفية.",
             "Invoices", "The invoice log with total revenue, payment methods (cash, wallet, installment, credit) and order status, plus search and filters."),
         new("invoice-details", "تفاصيل الفاتورة", "كل أصناف الفاتورة وكمياتها وإجمالياتها، مع زر الطباعة.",
-            "Invoice details", "Every item on the invoice with its quantity and total, and a Print button."),
+            "Invoice details", "Every item on the invoice with its quantity and total, and a Print button.", Width: 1056),
         new("installments", "التقسيط", "خطط تقسيط للعملاء مع المبلغ المدفوع والمتبقي وحالة كل خطة.",
             "Installments", "Installment plans for customers with the amount paid, the amount remaining and the status of each plan."),
         new("ewallet", "المحافظ الإلكترونية", "تحويل وإيداع وسحب وشحن لمحافظ مثل فودافون كاش وإنستا باي، مع متابعة الأرباح والقروض.",
@@ -137,15 +137,22 @@
             "Side menu", "Every area of the app in one menu: main, inventory, finance, customers & team, plus sync and settings."),
     ];
 
-    private string Src(Shot shot, bool mobile) => $"/images/screens/{(mobile ? "mobile" : "desktop")}/{(Ar ? "ar" : "en")}/{shot.File}.png";
+    private string Name(Shot shot, bool mobile) => $"screens/{(mobile ? "mobile" : "desktop")}/{Lang}/{shot.File}";
+
+    private string Original(Shot shot, bool mobile) => Assets[$"images/{Name(shot, mobile)}.png"];
 
     private RenderFragment Pictures(Shot[] shots, bool mobile) => @<text>
         @for (var i = 0; i < shots.Length; i++)
         {
             var shot = shots[i];
-            var first = i == 0 && !mobile;
-            <img class="fx-stage__img @(i == 0 ? "is-active" : null)" src="@(first ? Src(shot, mobile) : null)" data-src="@(first ? null : Src(shot, mobile))"
-                 width="@(mobile ? 1170 : 1920)" height="@(mobile ? 2532 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
+            var now = i == 0 && !mobile;
+            var light = mobile ? Srcset(Name(shot, mobile), 420, 720) : Srcset(Name(shot, mobile), 720, Math.Min(1280, shot.Width), shot.Width);
+            <picture>
+                <source type="image/avif" srcset="@(now ? light : null)" data-srcset="@(now ? null : light)"
+                        sizes="@(mobile ? "320px" : "(min-width: 1220px) 1180px, calc(100vw - 2.5rem)")" />
+                <img class="fx-stage__img @(i == 0 ? "is-active" : null)" src="@(now ? Original(shot, mobile) : null)" data-src="@(now ? null : Original(shot, mobile))"
+                     width="@(mobile ? 1170 : 1920)" height="@(mobile ? 2532 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
+            </picture>
         }
     </text>;
 
@@ -156,8 +163,11 @@
             {
                 var shot = shots[i];
                 <button type="button" role="tab" class="fx-thumb @(i == 0 ? "is-active" : null)" aria-selected="@(i == 0 ? "true" : "false")"
-                        data-fx-shot="@i" data-text="@T(shot.TextAr, shot.TextEn)" data-full="@Src(shot, mobile)">
-                    <img src="@Src(shot, mobile)" alt="" loading="lazy" width="@(mobile ? 117 : 160)" height="@(mobile ? 253 : 90)" />
+                        data-fx-shot="@i" data-text="@T(shot.TextAr, shot.TextEn)" data-full="@Original(shot, mobile)">
+                    <picture>
+                        <source type="image/avif" srcset="@(mobile ? Srcset(Name(shot, mobile), 200, 420) : Srcset(Name(shot, mobile), 320, 720))" sizes="@(mobile ? "92px" : "160px")" />
+                        <img src="@Original(shot, mobile)" alt="" loading="lazy" width="@(mobile ? 117 : 160)" height="@(mobile ? 253 : 90)" />
+                    </picture>
                     <span>@T(shot.TitleAr, shot.TitleEn)</span>
                 </button>
             }

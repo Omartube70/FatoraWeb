@@ -12,4 +12,9 @@
     <PackageReference Include="MudBlazor" Version="9.7.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- .NET doesn't know AVIF pictures and would send them as plain binary files. -->
+    <StaticWebAssetContentTypeMapping Include="image/avif" Pattern="*.avif" Priority="1" />
+  </ItemGroup>
+
 </Project>

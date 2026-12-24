@@ -15,4 +15,8 @@ public abstract class FxComponentBase : ComponentBase
 
     /// <summary>Picks the Arabic or English text for the active language.</summary>
     protected string T(string ar, string en) => Ar ? ar : en;
+
+    /// <summary>The light copies of a picture in wwwroot/images, for a srcset. tools/optimize-images.py makes them.</summary>
+    protected string Srcset(string picture, params int[] widths) =>
+        string.Join(", ", widths.Distinct().Select(width => $"{Assets[$"images/{picture}-{width}.avif"]} {width}w"));
 }
