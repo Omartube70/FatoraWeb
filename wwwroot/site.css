@@ -366,7 +366,6 @@ html:not(.fx-swapped) .fx-hero__visual {
 
 .fx-btn--primary,
 .fx-btn--success {
-    color: #fff;
     background: var(--fx-grad);
     box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--fx-brand) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28);
 }
@@ -374,6 +373,11 @@ html:not(.fx-swapped) .fx-hero__visual {
 .fx-btn--success {
     background: linear-gradient(135deg, #0ea571 0%, #12b886 55%, #3bd3a3 100%);
     box-shadow: 0 12px 26px -10px rgba(18, 184, 134, .75), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+
+/* A button's own text colour needs .fx in front, or the ".fx a" rule above gives it the colour from around the button. */
+.fx .fx-btn--primary {
+    color: #fff;
 }
 
 /* The greens are the same in both themes and light text on them is 2:1, so the text stays dark in the dark theme too. */
@@ -415,7 +419,6 @@ html:not(.fx-swapped) .fx-hero__visual {
     box-shadow: var(--fx-shadow-md);
 }
 
-/* .fx in front, or the ".fx a" rule above takes the colour from around the button: here that made it white on white. */
 .fx .fx-btn--light {
     color: #4327c4;
 }
