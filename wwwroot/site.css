@@ -1319,13 +1319,13 @@ html.fx-js [data-reveal][data-in]:not([data-instant]) .fx-count {
 }
 
 /* To 80% of the label (cqi = 1% of its width) by transform: changing the line's position instead made the browser lay the
-   page out again on every frame. */
+   page out again on every frame. The fixed length is for Safari 15, which doesn't know cqi. */
 @keyframes fx-laser {
-    to { transform: translateX(62cqi); }
+    to { transform: translateX(11.5rem); transform: translateX(62cqi); }
 }
 
 @keyframes fx-laser-rtl {
-    to { transform: translateX(-62cqi); }
+    to { transform: translateX(-11.5rem); transform: translateX(-62cqi); }
 }
 
 .pos-lines {

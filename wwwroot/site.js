@@ -22,9 +22,6 @@
         return match ? decodeURIComponent(match[1]) : null;
     }
 
-    // Tells App.razor's inline script that this file arrived; without it the reveal-on-scroll content is simply shown.
-    window.fx = true;
-
     // Fetches the page in the other language and swaps the content in place: the visitor stays where they were on the
     // page, and whatever they had open stays open. The content fades out for a beat to hide the swap.
     function switchLanguage(button) {
@@ -187,8 +184,8 @@
         else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) showShot(gallery.set, gallery.index - 1);
     });
 
-    window.matchMedia('(min-width: 901px)').addEventListener('change', function (e) {
-        if (e.matches && root.hasAttribute('data-menu-open')) setMenu(false);
+    window.addEventListener('resize', function () {
+        if (root.hasAttribute('data-menu-open') && window.innerWidth > 900) setMenu(false);
     });
 
     // ------------------------------------------------------------------ scroll state
@@ -197,15 +194,17 @@
     var pageHeight = 0;
 
     // Noted whenever it changes: asking for the height at the wrong moment makes the browser lay the page out on the spot.
-    var heightObserver = new ResizeObserver(function () {
-        pageHeight = root.scrollHeight;
-        updateScroll();
-    });
+    var heightObserver = 'ResizeObserver' in window
+        ? new ResizeObserver(function () {
+            pageHeight = root.scrollHeight;
+            updateScroll();
+        })
+        : null;
 
     function updateScroll() {
         scrollTicking = false;
         var y = window.pageYOffset || root.scrollTop || 0;
-        var max = pageHeight - window.innerHeight;
+        var max = (heightObserver ? pageHeight : root.scrollHeight) - window.innerHeight;
         // Set on the bar itself: on the page's root it restyled every element of the page on each step.
         document.querySelector('.fx-progress').style.setProperty('--fx-scroll', max > 0 ? Math.min(1, y / max).toFixed(4) : '0');
         root.toggleAttribute('data-scrolled', y > 8);
@@ -310,7 +309,8 @@
             else part.setAttribute('data-live', '');
         });
 
-        heightObserver.observe(document.querySelector('.fx'));
+        if (heightObserver) heightObserver.observe(document.querySelector('.fx'));
+        else updateScroll();
     }
 
     // ------------------------------------------------------------------ screenshots
@@ -523,4 +523,8 @@
     // ------------------------------------------------------------------ start
 
     scan();
+
+    // Tells App.razor's inline script that everything above works in this browser; otherwise it shows the reveal-on-scroll
+    // content as it is.
+    window.fx = true;
 })();
