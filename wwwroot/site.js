@@ -162,7 +162,6 @@
         e.preventDefault();
         e.stopPropagation();
 
-        layOutAll();
         var behavior = reduceMotion.matches ? 'auto' : 'smooth';
         if (section) section.scrollIntoView({ behavior: behavior, block: 'start' });
         else window.scrollTo({ top: 0, behavior: behavior });
@@ -288,7 +287,7 @@
     // ---- parts below the first screen
 
     // On a phone site.css leaves them out of the first layout: they follow here, one at a time, after the page and its fonts.
-    // Whatever jumps on the page or needs exact positions calls layOutAll first.
+    // Whatever needs exact positions calls layOutAll first (links to a part of the page: App.razor's inline script).
     // The timeout is needed: while the title's colour moves, a slow phone is never idle.
     function whenIdle(work) {
         if (window.requestIdleCallback) requestIdleCallback(work, { timeout: 250 });
