@@ -202,6 +202,14 @@ html[lang="ar"] .fx *::after {
     from { opacity: 0; transform: translateY(26px) scale(.94); }
 }
 
+@keyframes fx-settle {
+    from { transform: translateY(26px); }
+}
+
+@keyframes fx-settle-zoom {
+    from { transform: translateY(26px) scale(.94); }
+}
+
 @keyframes fx-fade {
     from { opacity: 0; }
 }
@@ -255,6 +263,16 @@ html.fx-js [data-reveal="zoom"][data-in] {
 
 html.fx-js [data-reveal][data-instant] {
     animation: none;
+}
+
+/* The first screen is visible from the first paint and only moves into place: fading it in would hold back the
+   largest paint of the page until the animation has run. */
+html:not(.fx-swapped) .fx-hero__copy > * {
+    animation: fx-settle .85s var(--fx-ease) var(--d, 0s) both;
+}
+
+html:not(.fx-swapped) .fx-hero__visual {
+    animation: fx-settle-zoom .85s var(--fx-ease) var(--d, 0s) both;
 }
 
 /* ============================================================== buttons */
@@ -857,6 +875,20 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
 
 [dir="rtl"] .fx-hero__title {
     line-height: 1.38;
+}
+
+/* The Arabic title breaks at the same place in any font: one line in the single-column layout, two next to the picture.
+   Left to the browser, it took a line more or less until the web font arrived, and the whole screen moved with it. */
+@media (min-width: 360px) {
+    [dir="rtl"] .fx-hero__title {
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 1080px) {
+    .fx-hero__break {
+        display: none;
+    }
 }
 
 .fx-grad {

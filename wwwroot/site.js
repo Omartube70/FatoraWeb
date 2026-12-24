@@ -48,6 +48,7 @@
                 if (!content) throw new Error('Not a page of this site');
 
                 var open = openWidgets();
+                root.classList.add('fx-swapped');
                 document.querySelector('.fx').replaceWith(content);
                 root.setAttribute('lang', next.documentElement.getAttribute('lang'));
                 root.setAttribute('dir', next.documentElement.getAttribute('dir'));

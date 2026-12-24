@@ -3,16 +3,9 @@
 @inject DesktopReleaseService Releases
 
 <section class="fx-hero" id="hero" data-spy="hero">
-    <div class="fx-hero__bg" aria-hidden="true">
-        <i class="fx-orb fx-orb--1"></i>
-        <i class="fx-orb fx-orb--2"></i>
-        <i class="fx-orb fx-orb--3"></i>
-        <i class="fx-hero__grid"></i>
-    </div>
-
     <div class="fx-container fx-hero__inner">
         <div class="fx-hero__copy">
-            <a class="fx-pill" href="#download" data-reveal>
+            <a class="fx-pill" href="#download">
                 <span class="fx-pill__dot"></span>
                 @if (_latest is null)
                 {
@@ -25,17 +18,26 @@
                 <FxIcon Path="@Icons.Material.Filled.ArrowForward" Class="fx-flip" />
             </a>
 
-            <h1 class="fx-hero__title" data-reveal style="--d:.06s">
+            <h1 class="fx-hero__title" style="--d:.06s">
                 @T("أدِر محلّك بالكامل", "Run your whole shop")
-                <span class="fx-grad">@T("من شاشة واحدة ذكية", "from one smart screen")</span>
+                <span class="fx-grad">
+                    @if (Ar)
+                    {
+                        @:من شاشة <br class="fx-hero__break" />واحدة ذكية
+                    }
+                    else
+                    {
+                        @:from one smart screen
+                    }
+                </span>
             </h1>
 
-            <p class="fx-hero__lead" data-reveal style="--d:.12s">
+            <p class="fx-hero__lead" style="--d:.12s">
                 @T("فاتورة نظام كاشير ومخزون احترافي لإدارة المبيعات والمخزون والموردين والعملاء والتقارير في مكان واحد، ويعمل حتى بدون إنترنت.",
                    "Fatora is a professional point-of-sale and inventory system that puts sales, stock, suppliers, customers and reports in one place - and keeps working even offline.")
             </p>
 
-            <div class="fx-hero__cta" data-reveal style="--d:.18s">
+            <div class="fx-hero__cta" style="--d:.18s">
                 <a class="fx-btn fx-btn--primary fx-btn--lg" href="#download">
                     <FxIcon Path="@Icons.Material.Filled.Download" />
                     @T("حمّل النسخة التجريبية", "Download free trial")
@@ -46,14 +48,14 @@
                 </a>
             </div>
 
-            <ul class="fx-hero__trust" data-reveal style="--d:.24s">
+            <ul class="fx-hero__trust" style="--d:.24s">
                 <li><FxIcon Path="@Icons.Material.Filled.CheckCircle" />@T("تجربة مجانية 7 أيام", "7-day free trial")</li>
                 <li><FxIcon Path="@Icons.Material.Filled.CheckCircle" />@T("بدون بطاقة ائتمان", "No credit card")</li>
                 <li><FxIcon Path="@Icons.Material.Filled.CheckCircle" />@T("دفعة واحدة، والمزامنة اختيارية", "One-time payment, sync optional")</li>
             </ul>
         </div>
 
-        <div class="fx-hero__visual" data-reveal="zoom" style="--d:.12s">
+        <div class="fx-hero__visual" style="--d:.12s">
             <div class="fx-float">
                 <div class="fx-device" data-tilt>
                     <div class="fx-device__bar" aria-hidden="true">
@@ -100,6 +102,15 @@
                 <dd>@T("اشتراكات شهرية", "Monthly subscriptions")</dd>
             </div>
         </dl>
+    </div>
+
+    @* Last, although it is painted behind everything: its shapes hang from the bottom of the section, and they jumped down the
+       screen as the section grew while the page was still arriving. *@
+    <div class="fx-hero__bg" aria-hidden="true">
+        <i class="fx-orb fx-orb--1"></i>
+        <i class="fx-orb fx-orb--2"></i>
+        <i class="fx-orb fx-orb--3"></i>
+        <i class="fx-hero__grid"></i>
     </div>
 </section>
 
