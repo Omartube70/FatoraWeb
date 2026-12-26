@@ -3438,6 +3438,175 @@ html[data-fab] .fx-fab__top {
     }
 }
 
+/* ============================================================== pricing: compact */
+
+.fx-pricing.fx-section {
+    padding-block: clamp(3rem, 6vw, 4.5rem);
+}
+
+.fx-pricing .fx-head {
+    margin-bottom: clamp(1.4rem, 3vw, 2rem);
+}
+
+.fx-pricing .fx-h2 {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+.fx-pricing .fx-lead {
+    margin-top: .6rem;
+    font-size: 1rem;
+}
+
+.fx-plans {
+    gap: 1.25rem;
+    max-width: 860px;
+}
+
+.fx-plans .fx-price {
+    padding: 1.4rem 1.5rem 1.2rem;
+    border-radius: 22px;
+    box-shadow: var(--fx-shadow-md);
+}
+
+.fx-plans .fx-price::before {
+    border-radius: 24px;
+}
+
+.fx-plans .fx-price::after {
+    border-radius: 22px;
+}
+
+.fx-plans .fx-price__plat {
+    margin-bottom: .35rem;
+    padding: .2rem .7rem;
+    font-size: .75rem;
+}
+
+.fx-plans .fx-price__name {
+    font-size: 1rem;
+}
+
+.fx-plans .fx-price__amount {
+    margin: .1rem 0;
+}
+
+.fx-plans .fx-price__num {
+    font-size: clamp(2.3rem, 4vw, 2.8rem);
+}
+
+.fx-plans .fx-price__cur {
+    font-size: 1rem;
+}
+
+.fx-plans .fx-price__note {
+    font-size: .82rem;
+}
+
+.fx-plans .fx-price__list {
+    align-content: start;
+    gap: .42rem;
+    margin: 1rem 0;
+    padding-top: 1rem;
+    font-size: .9rem;
+}
+
+.fx-plans .fx-price__list li {
+    gap: .55rem;
+}
+
+.fx-plans .fx-price__tick {
+    width: 19px;
+    height: 19px;
+}
+
+.fx-plans .fx-price__tick .fx-i {
+    width: .8rem;
+    height: .8rem;
+}
+
+.fx-plans .fx-btn--lg {
+    min-height: 46px;
+    padding: .6rem 1.1rem;
+    font-size: .96rem;
+}
+
+.fx-plans .fx-price__fine {
+    margin-top: .55rem;
+    font-size: .78rem;
+}
+
+.fx-pricing .fx-addon {
+    gap: 1rem;
+    max-width: 860px;
+    margin-top: 1.25rem;
+    padding: .95rem 1.25rem;
+}
+
+.fx-pricing .fx-addon__icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+}
+
+.fx-pricing .fx-addon__icon .fx-i {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+
+/* small enough to stay beside the icon on a phone */
+.fx-pricing .fx-addon__text {
+    flex-basis: 12rem;
+}
+
+.fx-pricing .fx-addon__text h3 {
+    margin-block: .2rem .05rem;
+    font-size: 1.02rem;
+}
+
+.fx-pricing .fx-addon__text p {
+    font-size: .86rem;
+}
+
+.fx-pricing .fx-addon__price b {
+    font-size: 1.6rem;
+}
+
+.fx-pricing .fx-assure--row {
+    gap: .8rem;
+    max-width: 860px;
+    margin-top: 1rem;
+}
+
+.fx-pricing .fx-assure__card {
+    gap: .75rem;
+    padding: .8rem .95rem;
+}
+
+.fx-pricing .fx-assure__card h3 {
+    font-size: .95rem;
+}
+
+.fx-pricing .fx-assure__card p {
+    margin-top: .05rem;
+    font-size: .82rem;
+}
+
+.fx-pricing .fx-assure__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+}
+
+@media (max-width: 900px) {
+    .fx-plans {
+        max-width: 520px;
+    }
+
+    .fx-pricing .fx-assure--row {
+        gap: .55rem;
+    }
+}
+
 /* ============================================================== video guides: one player + a playlist */
 
 .fx-tuts {
