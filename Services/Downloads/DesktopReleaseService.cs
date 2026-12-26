@@ -81,7 +81,11 @@ public partial class DesktopReleaseService
             // Same pick as the desktop auto-updater: the .exe named after the product, by its old or its new name
             // (a release can also carry other .exe files, e.g. the SQL Server Express installer).
             // When a release has both names (the old one is there for shops with an old updater), the visitor gets the new one.
-            var installer = release.Assets.OrderByDescending(a => a.Name.Contains("seecash", StringComparison.OrdinalIgnoreCase)).FirstOrDefault(a =>
+            // The offline setup (about 260 MB, it carries SQL Server) is only taken when there is no other.
+            var installer = release.Assets
+                .OrderBy(a => a.Name.Contains("offline", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(a => a.Name.Contains("seecash", StringComparison.OrdinalIgnoreCase))
+                .FirstOrDefault(a =>
                 a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
                 (a.Name.Contains("fatora", StringComparison.OrdinalIgnoreCase) || a.Name.Contains("seecash", StringComparison.OrdinalIgnoreCase)));
             if (installer is null) continue;
