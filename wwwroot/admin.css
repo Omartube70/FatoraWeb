@@ -29,11 +29,11 @@ html[data-theme] {
 }
 
 html[data-theme="light"] {
-    --mud-palette-primary-rgb: 108, 76, 241;
+    --mud-palette-primary-rgb: 20, 65, 139;
 }
 
 html[data-theme="dark"] {
-    --mud-palette-primary-rgb: 139, 109, 255;
+    --mud-palette-primary-rgb: 63, 123, 224;
     --mud-palette-appbar-background: rgba(6, 15, 34, .72);
 }
 
