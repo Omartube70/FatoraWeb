@@ -17,6 +17,8 @@ public static class SiteInfo
 
     // By the channel's id, not its @handle: the link keeps working when the handle is renamed.
     public const string YouTubeUrl = "https://www.youtube.com/channel/UCRvO1mikgB-cdwnqAtbb6Gw";
+    public const string FacebookUrl = "https://www.facebook.com/profile.php?id=61591933348971";
+    public const string TikTokUrl = "https://www.tiktok.com/@seecasheg";
 
     /// <summary>The APK in wwwroot, served at <see cref="ApkUrl"/>.</summary>
     public const string ApkPath = "downloads/SeeCash.apk";
