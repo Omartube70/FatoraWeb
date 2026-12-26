@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using Fatora.Components;
+using Fatora.Components.Site;
 using Fatora.Services.Api;
 using Fatora.Services.Auth;
 using Fatora.Services.Formatting;
@@ -113,7 +114,7 @@ builder.Services.AddHttpClient(nameof(DesktopReleaseService), client =>
 {
     client.BaseAddress = new Uri("https://api.github.com/");
     client.Timeout = TimeSpan.FromSeconds(10);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Fatora-Web");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("SeeCash-Web");
     client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 });
 builder.Services.AddSingleton<DesktopReleaseService>();
@@ -170,6 +171,13 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+// The Android app under the brand's name; the file itself keeps the name (and the old link) that it always had.
+app.MapMethods(SiteInfo.ApkUrl, ["GET", "HEAD"], (IWebHostEnvironment env) =>
+    env.WebRootFileProvider.GetFileInfo(SiteInfo.ApkPath) is { Exists: true, PhysicalPath: { } path } apk
+        ? Results.File(path, "application/vnd.android.package-archive", lastModified: apk.LastModified, enableRangeProcessing: true)
+        : Results.NotFound());
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

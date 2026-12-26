@@ -8,7 +8,7 @@ namespace Fatora;
 /// </summary>
 public static class ThemeProvider
 {
-    public static MudTheme GetFatoraTheme()
+    public static MudTheme GetTheme()
     {
         var theme = new MudTheme();
 

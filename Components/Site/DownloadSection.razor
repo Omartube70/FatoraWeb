@@ -40,7 +40,7 @@
                     }
                 </p>
                 <p class="fx-platform__text">@T("أندرويد 7.0 أو أحدث", "Android 7.0 or later")</p>
-                <a class="fx-btn fx-btn--success fx-btn--block" href="/downloads/FatoraMobile.apk" download="FatoraMobile.apk">
+                <a class="fx-btn fx-btn--success fx-btn--block" href="@SiteInfo.ApkUrl" download="SeeCash.apk">
                     <FxIcon Path="@Icons.Material.Filled.Android" />
                     @T("تحميل تطبيق أندرويد", "Download Android app")
                 </a>
@@ -77,9 +77,9 @@
                 <h3 class="fx-box__title">@T("خطوات التثبيت", "Installation steps")</h3>
                 <ol class="fx-steps">
                     <li>
-                        <span>@((MarkupString)T($"حمّل ملف التثبيت <strong>{EncodedInstallerName}</strong> من الزر أعلاه.", $"Download <strong>{EncodedInstallerName}</strong> from the button above."))</span>
+                        <span>@T("حمّل ملف التثبيت من الزر أعلاه.", "Download the setup file from the button above.")</span>
                     </li>
-                    <li><span>@((MarkupString)T("استخرج الملف <strong>Fatora-Database-Scripts.zip</strong> من إصدارات GitHub.", "Extract <strong>Fatora-Database-Scripts.zip</strong> from the GitHub releases."))</span></li>
+                    <li><span>@((MarkupString)T("نزّل ملف قاعدة البيانات <strong>Database-Scripts.zip</strong> من إصدارات GitHub واستخرجه.", "Download the <strong>Database-Scripts.zip</strong> file from the GitHub releases and extract it."))</span></li>
                     <li><span>@((MarkupString)T("تأكد من تثبيت <bdi dir=\"ltr\">.NET Framework 4.8</bdi> و<bdi dir=\"ltr\">SQL Server 2019 Express</bdi>.", "Make sure .NET Framework 4.8 and SQL Server 2019 Express are installed."))</span></li>
                     <li><span>@T("شغّل ملف التثبيت واتبع معالج الإعداد.", "Run the installer and follow the setup wizard.")</span></li>
                     <li><span>@((MarkupString)T("بيانات الدخول الافتراضية: اسم المستخدم <strong>Admin</strong> وكلمة المرور <strong>Admin@123</strong>.", "Default credentials: username <strong>Admin</strong>, password <strong>Admin@123</strong>."))</span></li>
@@ -128,10 +128,6 @@
     private string? _apkSize;
 
     private string VersionTag => _latest is null ? "" : $" v{_latest.Version}";
-
-    // Goes into raw markup (for the <strong>), and the name comes from GitHub, so it must be encoded.
-    private string EncodedInstallerName
-        => System.Net.WebUtility.HtmlEncode(_latest?.InstallerName ?? T("ملف التثبيت", "the setup file"));
 
     protected override async Task OnInitializedAsync()
     {

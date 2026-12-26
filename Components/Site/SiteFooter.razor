@@ -13,9 +13,8 @@
                 <p>@T("كاشير ومخازن وحسابات في برنامج واحد، ويعمل حتى بدون إنترنت.", "Point of sale, stock and accounts in one program that works even offline.")</p>
                 <div class="fx-footer__social">
                     <a href="@SiteInfo.WhatsApp(T("مرحباً، أريد الاستفسار عن سيكاش", "Hi, I'd like to know more about SeeCash"))" target="_blank" rel="noopener" aria-label="WhatsApp"><FxIcon Path="@Icons.Custom.Brands.WhatsApp" /></a>
-                    <a href="https://www.youtube.com/@@FatoraPOS" target="_blank" rel="noopener" aria-label="YouTube"><FxIcon Path="@Icons.Custom.Brands.YouTube" /></a>
+                    <a href="@SiteInfo.YouTubeUrl" target="_blank" rel="noopener" aria-label="YouTube"><FxIcon Path="@Icons.Custom.Brands.YouTube" /></a>
                     <a href="@Releases.RepositoryUrl" target="_blank" rel="noopener" aria-label="GitHub"><FxIcon Path="@Icons.Custom.Brands.GitHub" /></a>
-                    <a href="mailto:@SiteInfo.SupportEmail" aria-label="@T("البريد الإلكتروني", "Email")"><FxIcon Path="@Icons.Material.Filled.Email" /></a>
                 </div>
             </div>
 
@@ -38,7 +37,6 @@
             <div class="fx-footer__col">
                 <h2>@T("تواصل معنا", "Contact")</h2>
                 <a href="@SiteInfo.WhatsApp(T("مرحباً", "Hello"))" target="_blank" rel="noopener" dir="ltr">@SiteInfo.WhatsAppDisplay</a>
-                <a href="mailto:@SiteInfo.SupportEmail" dir="ltr">@SiteInfo.SupportEmail</a>
             </div>
         </div>
 

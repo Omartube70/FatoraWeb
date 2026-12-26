@@ -1025,14 +1025,14 @@ html[data-theme="dark"] .fx-orb--3 { opacity: .18; }
    shown in a font the visitor already has, widened to match it, so they keep their number of lines:
    Arial or one of its Linux twins, Roboto on Android. */
 @font-face {
-    font-family: 'Fatora Stand-in';
+    font-family: 'SeeCash Stand-in';
     src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Arimo-Regular'), local('Roboto'), local('Roboto-Regular');
     size-adjust: 105.8%;
 }
 
 [dir="ltr"] .fx-hero__lead,
 [dir="ltr"] .fx-hero__trust {
-    font-family: 'Plus Jakarta Sans', 'Fatora Stand-in', var(--fx-font);
+    font-family: 'Plus Jakarta Sans', 'SeeCash Stand-in', var(--fx-font);
 }
 
 .fx-hero__visual {
@@ -2378,7 +2378,7 @@ html[data-theme="dark"] .fx-stage__view {
     gap: 1.25rem;
 }
 
-/* A real customer: photo of the shop, a smaller photo of Fatora at their counter, and their feedback. */
+/* A real customer: photo of the shop, a smaller photo of SeeCash at their counter, and their feedback. */
 .fx-client {
     display: flex;
     flex-direction: column;

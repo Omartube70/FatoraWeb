@@ -5,8 +5,13 @@ public static class SiteInfo
 {
     public const string WhatsAppNumber = "201080197811";
     public const string WhatsAppDisplay = "+20 108 019 7811";
-    public const string SupportEmail = "support@fatora.com";
+
+    // By the channel's id, not its @handle: the link keeps working when the handle is renamed.
+    public const string YouTubeUrl = "https://www.youtube.com/channel/UCRvO1mikgB-cdwnqAtbb6Gw";
+
+    /// <summary>The APK in wwwroot. Its name is from before the new brand; visitors get it from <see cref="ApkUrl"/>.</summary>
     public const string ApkPath = "downloads/FatoraMobile.apk";
+    public const string ApkUrl = "/downloads/SeeCash.apk";
 
     public static string WhatsApp(string message)
         => $"https://wa.me/{WhatsAppNumber}?text={Uri.EscapeDataString(message)}";

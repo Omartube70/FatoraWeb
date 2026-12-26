@@ -1,15 +1,16 @@
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Fatora.Services.Downloads;
 
-public record DesktopRelease(string Version, string Name, DateTime PublishedAt, string PageUrl, string InstallerName, string InstallerUrl);
+public record DesktopRelease(string Version, string Name, DateTime PublishedAt, string PageUrl, string InstallerUrl);
 
 // The desktop installer's download links come from the newest GitHub release of the public
 // releases repo, so publishing a new release is enough - the site never has to be edited to
 // follow the version number. The list is cached (GitHub allows only 60 anonymous calls an
 // hour per IP); when GitHub can't be reached the last good list is kept, and with none the
 // pages fall back to the repo's "latest release" page.
-public class DesktopReleaseService
+public partial class DesktopReleaseService
 {
     private static readonly TimeSpan CacheTime = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan RetryTime = TimeSpan.FromMinutes(1);
@@ -77,19 +78,23 @@ public class DesktopReleaseService
         var result = new List<DesktopRelease>();
         foreach (var release in releases.Where(r => !r.Draft && !r.Prerelease).OrderByDescending(r => r.PublishedAt))
         {
-            // Same pick as the desktop auto-updater: the .exe whose name mentions "fatora" (a release
-            // can also carry other .exe files, e.g. the SQL Server Express installer).
+            // Same pick as the desktop auto-updater: the .exe named after the product, by its old or its new name
+            // (a release can also carry other .exe files, e.g. the SQL Server Express installer).
             var installer = release.Assets.FirstOrDefault(a =>
                 a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                a.Name.Contains("fatora", StringComparison.OrdinalIgnoreCase));
+                (a.Name.Contains("fatora", StringComparison.OrdinalIgnoreCase) || a.Name.Contains("seecash", StringComparison.OrdinalIgnoreCase)));
             if (installer is null) continue;
 
             var version = release.TagName.TrimStart('v', 'V');
-            result.Add(new DesktopRelease(version, release.Name ?? $"v{version}", release.PublishedAt, release.HtmlUrl, installer.Name, installer.DownloadUrl));
+            result.Add(new DesktopRelease(version, OldName().Replace(release.Name ?? $"v{version}", "SeeCash"), release.PublishedAt, release.HtmlUrl, installer.DownloadUrl));
         }
 
         return result;
     }
+
+    // Releases from before the new brand carry the old name in their titles.
+    [GeneratedRegex(@"Fatora(\s+POS)?", RegexOptions.IgnoreCase)]
+    private static partial Regex OldName();
 
     private sealed class GitHubRelease
     {
