@@ -7,7 +7,7 @@
 <section class="fx-section fx-download" id="download" data-spy="download">
     <div class="fx-container">
         <SectionHead Kicker="@T("التحميل", "Download")"
-                     Title="@T($"حمّل فاتورة{VersionTag}", $"Download Fatora{VersionTag}")"
+                     Title="@T($"حمّل سيكاش{VersionTag}", $"Download SeeCash{VersionTag}")"
                      Subtitle="@T("الإصدار الرسمي المستقر، ابدأ تجربتك المجانية لمدة 7 أيام.", "The official stable release - start your free 7-day trial.")" />
 
         <div class="fx-platforms">
@@ -131,7 +131,7 @@
 
     // Goes into raw markup (for the <strong>), and the name comes from GitHub, so it must be encoded.
     private string EncodedInstallerName
-        => System.Net.WebUtility.HtmlEncode(_latest?.InstallerName ?? T("ملف تثبيت فاتورة", "the Fatora setup file"));
+        => System.Net.WebUtility.HtmlEncode(_latest?.InstallerName ?? T("ملف التثبيت", "the setup file"));
 
     protected override async Task OnInitializedAsync()
     {

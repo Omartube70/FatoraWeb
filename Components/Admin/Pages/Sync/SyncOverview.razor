@@ -49,7 +49,7 @@
         var t = _d.Totals;
 
         <section class="ad-kpis" aria-label="مؤشرات المزامنة">
-            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.Storefront" Label="محلات المزامنة" Value="@N(t.ShopsWithSyncLicense)">
+            <AdKpi Index="0" Tone="blue" Icon="@Icons.Material.Filled.Storefront" Label="محلات المزامنة" Value="@N(t.ShopsWithSyncLicense)">
                 <Sub>
                     <span>عندها أجهزة <b>@t.ShopsWithDevices</b></span>
                     @if (t.ShopsWithSyncLicense > t.ShopsWithDevices)
@@ -102,7 +102,7 @@
                 </Sub>
             </AdKpi>
 
-            <AdKpi Index="5" Tone="violet" Icon="@Icons.Material.Filled.People" Label="مستخدمو المحلات" Value="@N(t.Users)">
+            <AdKpi Index="5" Tone="blue" Icon="@Icons.Material.Filled.People" Label="مستخدمو المحلات" Value="@N(t.Users)">
                 <Sub>
                     <span>مفتاح مزامنة <b>@t.UsersWithSyncKey</b></span>
                     <span>هاش قديم <b>@t.UsersWithLegacyHash</b></span>

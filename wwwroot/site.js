@@ -10,7 +10,7 @@
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     var LANG_COOKIE = 'fx-lang';
     var THEME_KEY = 'fx-theme';
-    var THEME_COLORS = { light: '#fbfaff', dark: '#0a0916' };
+    var THEME_COLORS = { light: '#f8fafe', dark: '#060f22' };
 
     // ---- language
 

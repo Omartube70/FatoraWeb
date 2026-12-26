@@ -14,6 +14,9 @@ from PIL import Image, ImageOps
 
 IMAGES = Path(__file__).resolve().parent.parent / "wwwroot" / "images"
 
+# The SeeCash logo at full size: the site's own icons are made from it.
+BRAND = Path(__file__).resolve().parent / "brand"
+
 # Screenshots, by folder. A width larger than the original is written at the original's width.
 SCREENS = {"desktop": (320, 720, 1280, 1920), "mobile": (200, 420, 720)}
 
@@ -54,10 +57,13 @@ def photo(name, ratio, x, y, widths):
 
 
 def logo():
-    image = Image.open(IMAGES / "Icon.ico").convert("RGB")
-    shrink(image, 120).save(IMAGES / "logo-120.webp", quality=90, method=6)
-    shrink(image, 96).save(IMAGES / "icon-96.png", optimize=True)
-    shrink(image, 180).save(IMAGES / "icon-180.png", optimize=True)
+    # The rounded icon for the pages and the browser tab; iPhones round the corners of the touch icon themselves.
+    rounded = Image.open(BRAND / "seecash-icon.png").convert("RGBA")
+    shrink(rounded, 120).save(IMAGES / "logo-120.webp", quality=90, method=6)
+    shrink(rounded, 96).save(IMAGES / "icon-96.png", optimize=True)
+    rounded.save(IMAGES / "Icon.ico", sizes=[(size, size) for size in (16, 32, 48, 256)])
+    square = Image.open(BRAND / "seecash-icon-square.png").convert("RGB")
+    shrink(square, 180).save(IMAGES / "icon-180.png", optimize=True)
 
 
 if __name__ == "__main__":

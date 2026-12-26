@@ -37,7 +37,7 @@
         var tone = pct >= 85 ? "bad" : pct >= 60 ? "warn" : "ok";
 
         <section class="ad-kpis">
-            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.Storage" Label="جداول المزامنة" Value="@N(_d.SyncMb, 1)" Unit="MB">
+            <AdKpi Index="0" Tone="blue" Icon="@Icons.Material.Filled.Storage" Label="جداول المزامنة" Value="@N(_d.SyncMb, 1)" Unit="MB">
                 <Sub><span><b>@N(_d.SyncPercentOfCap, 1) ٪</b> من حد @N(_d.CapMb / 1024, 1) GB</span></Sub>
             </AdKpi>
             <AdKpi Index="1" Tone="sky" Icon="@Icons.Material.Filled.Dns" Label="ملف قاعدة البيانات" Value="@N(_d.DataFileMb, 1)" Unit="MB">

@@ -9,7 +9,7 @@
 @inject LicensesService LicensesApi
 @inject DateService DateFmt
 
-<PageTitle>لوحة التحكم - Fatora POS</PageTitle>
+<PageTitle>لوحة التحكم - SeeCash</PageTitle>
 
 <div class="ad-page">
     <header class="ad-pagehead">
@@ -84,7 +84,7 @@
         var d = _d;
 
         <section class="ad-kpis" aria-label="مؤشرات رئيسية">
-            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.People" Label="العملاء" Value="@N(d.Clients.Total)">
+            <AdKpi Index="0" Tone="blue" Icon="@Icons.Material.Filled.People" Label="العملاء" Value="@N(d.Clients.Total)">
                 <Sub>
                     <span class="ad-pill ad-pill--ok">نشط @d.Clients.Active</span>
                     @if (d.Clients.Blocked > 0)
@@ -138,7 +138,7 @@
                     </Sub>
                 </AdKpi>
 
-                <AdKpi Index="5" Tone="violet" Icon="@Icons.Material.Filled.Dns" Label="طلبات السيرفر اليوم"
+                <AdKpi Index="5" Tone="blue" Icon="@Icons.Material.Filled.Dns" Label="طلبات السيرفر اليوم"
                        Value="@(d.Traffic.HasData ? N(d.Traffic.RequestsToday) : "—")">
                     <Sub>
                         @if (d.Traffic.HasData)
@@ -774,7 +774,7 @@
             new("نشطة", d.Licenses.Active, "teal"),
             new("قيد الانتظار", d.Licenses.Pending, "sky"),
             new("منتهية", d.Licenses.Expired, "amber"),
-            new("موقوفة", d.Licenses.Suspended, "violet"),
+            new("موقوفة", d.Licenses.Suspended, "blue"),
             new("ملغاة", d.Licenses.Revoked, "rose"),
         };
 

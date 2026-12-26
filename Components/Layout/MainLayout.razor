@@ -1,20 +1,20 @@
 ﻿@inherits LayoutComponentBase
 
 <HeadContent>
-    <meta name="description" content="@T("فاتورة: نظام كاشير ومخزون احترافي لإدارة المبيعات والمخزون والعملاء والموردين والتقارير، ويعمل حتى بدون إنترنت.", "Fatora POS - a professional point of sale and inventory system for sales, stock, customers, suppliers and reports. Works even offline.")" />
-    <meta name="keywords" content="@T("نظام كاشير, برنامج كاشير, برنامج مخازن, نقاط البيع, إدارة المخزون, فاتورة", "POS system, point of sale, inventory management, cashier software, Fatora")" />
+    <meta name="description" content="@T("سيكاش: نظام كاشير ومخزون احترافي لإدارة المبيعات والمخزون والعملاء والموردين والتقارير، ويعمل حتى بدون إنترنت.", "SeeCash - a professional point of sale and inventory system for sales, stock, customers, suppliers and reports. Works even offline.")" />
+    <meta name="keywords" content="@T("نظام كاشير, برنامج كاشير, برنامج مخازن, نقاط البيع, إدارة المخزون, سيكاش, فاتورة", "POS system, point of sale, inventory management, cashier software, SeeCash, Fatora")" />
     <meta property="og:title" content="@PageTitleText" />
-    <meta property="og:description" content="@T("نظام كاشير ومخزون متكامل: إدارة أسهل، أرباح أكثر.", "A complete POS and inventory system: easier management, more profit.")" />
+    <meta property="og:description" content="@T("كاشير ومخازن وحسابات في برنامج واحد، ويعمل حتى بدون إنترنت.", "Point of sale, stock and accounts in one program that works even offline.")" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://fatorapos.com" />
-    <meta property="og:image" content="https://fatorapos.com/images/cover.png" />
-    <meta property="og:image:width" content="1774" />
-    <meta property="og:image:height" content="887" />
-    <meta property="og:site_name" content="Fatora POS" />
+    <meta property="og:url" content="https://see-cash.com" />
+    <meta property="og:image" content="https://see-cash.com/images/cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content="SeeCash" />
     <meta property="og:locale" content="@T("ar_EG", "en_US")" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@PageTitleText" />
-    <meta name="twitter:image" content="https://fatorapos.com/images/cover.png" />
+    <meta name="twitter:image" content="https://see-cash.com/images/cover.jpg" />
 </HeadContent>
 
 <CascadingValue Name="FxLang" Value="_lang">
@@ -39,7 +39,7 @@
 
     private string _lang = SiteLanguage.Arabic;
 
-    private string PageTitleText => T("فاتورة POS | نظام كاشير ومخزون متكامل", "Fatora POS | Point of Sale & Inventory Management");
+    private string PageTitleText => T("سيكاش | كاشير ومخازن وحسابات", "SeeCash | Point of Sale & Inventory Management");
 
     private string T(string ar, string en) => _lang == SiteLanguage.Arabic ? ar : en;
 

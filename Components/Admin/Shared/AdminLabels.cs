@@ -58,7 +58,7 @@ public static class AdminLabels
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;
 
-    /// <summary>violet | teal | amber | sky | rose — the avatar tone of an audit-log action.</summary>
+    /// <summary>blue | teal | amber | sky | rose — the avatar tone of an audit-log action.</summary>
     public static string ActionTone(string action) => action switch
     {
         "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled"
@@ -70,7 +70,7 @@ public static class AdminLabels
             or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister"
             or "SyncDeviceLinked" or "SyncInviteCreated" or "SyncDeviceRenamed" => "teal",
         "AdminLogin" or "SyncUserLogin" or "SyncTrustedSignIn" => "sky",
-        _ => "violet"
+        _ => "blue"
     };
 
     public static string Platform(string platform) => platform switch

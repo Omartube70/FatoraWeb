@@ -1,5 +1,5 @@
 /*
- * Fatora admin panel - the public site's look on top of MudBlazor.
+ * SeeCash admin panel - the public site's look on top of MudBlazor.
  *
  * The colours, fonts, radii and shadows are the site's own tokens (site.css: --fx-*), and the
  * dark / light switch is the same `html[data-theme]` attribute the site uses, so the two share one
@@ -34,7 +34,7 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
     --mud-palette-primary-rgb: 139, 109, 255;
-    --mud-palette-appbar-background: rgba(10, 9, 22, .72);
+    --mud-palette-appbar-background: rgba(6, 15, 34, .72);
 }
 
 html[data-theme] .mud-typography,
@@ -76,7 +76,7 @@ html[dir="rtl"] .mud-button-root {
     min-height: 100vh;
 }
 
-/* The same soft violet / teal glow the site hero has, behind everything. */
+/* The same soft blue / teal glow the site hero has, behind everything. */
 .ad-aurora {
     position: absolute;
     inset-block-start: 0;
@@ -101,7 +101,7 @@ html[dir="rtl"] .mud-button-root {
 .ad-aurora::before {
     inset-block-start: -300px;
     inset-inline-end: -120px;
-    background: radial-gradient(circle, var(--c-violet), transparent 68%);
+    background: radial-gradient(circle, var(--c-blue), transparent 68%);
     animation: fx-drift-a 22s ease-in-out infinite alternate;
 }
 
@@ -131,7 +131,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
     -webkit-backdrop-filter: saturate(1.7) blur(18px);
     backdrop-filter: saturate(1.7) blur(18px);
     border-block-end: 1px solid var(--fx-line-2);
-    box-shadow: 0 10px 34px -22px rgba(20, 17, 43, .35);
+    box-shadow: 0 10px 34px -22px rgba(10, 28, 61, .35);
 }
 
 .ad-appbar .mud-toolbar {
@@ -423,7 +423,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 .mud-overlay-dialog .mud-overlay-scrim {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
-    background: color-mix(in srgb, var(--fx-bg) 55%, rgba(10, 9, 22, .45));
+    background: color-mix(in srgb, var(--fx-bg) 55%, rgba(6, 15, 34, .45));
 }
 
 .mud-popover.mud-popover-open {
@@ -607,7 +607,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
     gap: 1rem;
 }
 
-.ad-tone-violet { --tone: var(--c-violet); }
+.ad-tone-blue { --tone: var(--c-blue); }
 .ad-tone-teal { --tone: var(--c-teal); }
 .ad-tone-amber { --tone: var(--c-amber); }
 .ad-tone-sky { --tone: var(--c-sky); }
@@ -985,8 +985,8 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 
 .ad-bar[data-now] .ad-bar__seg { box-shadow: 0 0 0 2px color-mix(in srgb, var(--fx-brand) 30%, transparent); }
 
-.ad-seg-0 { background: linear-gradient(180deg, #8f74ff, #6c4cf1); }
-.ad-seg-1 { background: linear-gradient(180deg, #3ddbab, #12b886); }
+.ad-seg-0 { background: linear-gradient(180deg, #3b74d6, #14418b); }
+.ad-seg-1 { background: linear-gradient(180deg, #3fd6bd, #12b89a); }
 .ad-seg-2 { background: linear-gradient(180deg, #ffbf3c, #f59f00); }
 .ad-seg-3 { background: linear-gradient(180deg, #5eb2ff, #2f9bff); }
 .ad-seg-4 { background: linear-gradient(180deg, #ff86ad, #f0568b); }
@@ -1167,7 +1167,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 
 @keyframes ad-fill { from { transform: scaleX(0); } }
 
-.ad-meter__bar i.is-teal { background: linear-gradient(90deg, #12b886, #3ddbab); }
+.ad-meter__bar i.is-teal { background: linear-gradient(90deg, #12b89a, #3fd6bd); }
 .ad-meter__bar i.is-amber { background: linear-gradient(90deg, #f59f00, #ffbf3c); }
 .ad-meter__bar i.is-sky { background: linear-gradient(90deg, #2f9bff, #5eb2ff); }
 
@@ -1441,7 +1441,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 .ad-auth::before {
     inset-block-start: -240px;
     inset-inline-end: -160px;
-    background: radial-gradient(circle, var(--c-violet), transparent 68%);
+    background: radial-gradient(circle, var(--c-blue), transparent 68%);
     opacity: .5;
     animation: fx-drift-a 22s ease-in-out infinite alternate;
 }
@@ -1665,7 +1665,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
     tab-size: 2;
 }
 
-.ad-json .k { color: var(--c-violet); }
+.ad-json .k { color: var(--c-blue); }
 .ad-json .s { color: var(--c-teal); }
 .ad-json .n { color: var(--c-sky); }
 .ad-json .h { color: var(--c-rose); font-weight: 800; }
@@ -1691,7 +1691,7 @@ html[data-theme="dark"] .ad-aurora::after { opacity: .2; }
 .ad-progress > i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--fx-grad); min-width: 3px; }
 .ad-progress--warn > i { background: linear-gradient(90deg, #ffbf3c, #f59f00); }
 .ad-progress--bad > i { background: linear-gradient(90deg, #ff86ad, #f0568b); }
-.ad-progress--ok > i { background: linear-gradient(90deg, #3ddbab, #12b886); }
+.ad-progress--ok > i { background: linear-gradient(90deg, #3fd6bd, #12b89a); }
 
 .ad-lag { font-variant-numeric: tabular-nums; font-weight: 800; }
 .ad-lag--0 { color: var(--c-teal); }

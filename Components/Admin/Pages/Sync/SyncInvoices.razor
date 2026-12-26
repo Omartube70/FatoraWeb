@@ -55,7 +55,7 @@
             <AdKpi Index="0" Tone="teal" Icon="@Icons.Material.Filled.ReceiptLong" Label="عدد الفواتير" Value="@N(_s.Invoices)">
                 <Sub><span>في @_s.Daily.Count يوم</span><span>متوسط يومي <b>@N(_s.Daily.Count == 0 ? 0 : (double)_s.Invoices / _s.Daily.Count)</b></span></Sub>
             </AdKpi>
-            <AdKpi Index="1" Tone="violet" Icon="@Icons.Material.Filled.Payments" Label="إجمالي المبيعات" Value="@Money(_s.Amount)" Unit="ج.م">
+            <AdKpi Index="1" Tone="blue" Icon="@Icons.Material.Filled.Payments" Label="إجمالي المبيعات" Value="@Money(_s.Amount)" Unit="ج.م">
                 <Sub><span>متوسط الفاتورة <b>@Money(_s.Invoices == 0 ? 0 : _s.Amount / _s.Invoices)</b></span></Sub>
             </AdKpi>
             <AdKpi Index="2" Tone="amber" Icon="@Icons.Material.Filled.Discount" Label="إجمالي الخصومات" Value="@Money(_s.Discount)" Unit="ج.م">

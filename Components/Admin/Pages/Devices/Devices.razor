@@ -10,7 +10,7 @@
 @inject IDialogService DialogService
 @inject DateService DateFmt
 
-<PageTitle>الأجهزة وآخر دخول - Fatora POS</PageTitle>
+<PageTitle>الأجهزة وآخر دخول - SeeCash</PageTitle>
 
 <div class="ad-page">
     <header class="ad-pagehead">
@@ -52,7 +52,7 @@
     else
     {
         <section class="ad-kpis">
-            <AdKpi Index="0" Tone="violet" Icon="@Icons.Material.Filled.Devices" Label="كل النسخ" Value="@_all.Count.ToString()">
+            <AdKpi Index="0" Tone="blue" Icon="@Icons.Material.Filled.Devices" Label="كل النسخ" Value="@_all.Count.ToString()">
                 <Sub><span>نشطة <b>@_all.Count(x => x.Status == "Active")</b></span></Sub>
             </AdKpi>
             <AdKpi Index="1" Tone="sky" Icon="@Icons.Material.Filled.Computer" Label="ويندوز" Value="@_all.Count(x => x.Platform == "Desktop").ToString()">
