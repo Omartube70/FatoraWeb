@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- .NET doesn't know AVIF pictures and would send them as plain binary files. -->
     <StaticWebAssetContentTypeMapping Include="image/avif" Pattern="*.avif" Priority="1" />
+    <StaticWebAssetContentTypeMapping Include="application/vnd.android.package-archive" Pattern="*.apk" Priority="1" />
   </ItemGroup>
 
 </Project>

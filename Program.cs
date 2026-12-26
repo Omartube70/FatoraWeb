@@ -172,11 +172,8 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 
-// The Android app under the brand's name; the file itself keeps the name (and the old link) that it always had.
-app.MapMethods(SiteInfo.ApkUrl, ["GET", "HEAD"], (IWebHostEnvironment env) =>
-    env.WebRootFileProvider.GetFileInfo(SiteInfo.ApkPath) is { Exists: true, PhysicalPath: { } path } apk
-        ? Results.File(path, "application/vnd.android.package-archive", lastModified: apk.LastModified, enableRangeProcessing: true)
-        : Results.NotFound());
+// The Android app's link from before the new brand still works.
+app.MapMethods(SiteInfo.OldApkUrl, ["GET", "HEAD"], () => Results.Redirect(SiteInfo.ApkUrl));
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

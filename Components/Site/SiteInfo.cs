@@ -9,9 +9,12 @@ public static class SiteInfo
     // By the channel's id, not its @handle: the link keeps working when the handle is renamed.
     public const string YouTubeUrl = "https://www.youtube.com/channel/UCRvO1mikgB-cdwnqAtbb6Gw";
 
-    /// <summary>The APK in wwwroot. Its name is from before the new brand; visitors get it from <see cref="ApkUrl"/>.</summary>
-    public const string ApkPath = "downloads/FatoraMobile.apk";
-    public const string ApkUrl = "/downloads/SeeCash.apk";
+    /// <summary>The APK in wwwroot, served at <see cref="ApkUrl"/>.</summary>
+    public const string ApkPath = "downloads/SeeCash.apk";
+    public const string ApkUrl = "/" + ApkPath;
+
+    /// <summary>The app's link before the new brand: it is in old messages, so it leads to <see cref="ApkUrl"/>.</summary>
+    public const string OldApkUrl = "/downloads/FatoraMobile.apk";
 
     // By the app's number only: the store's own link carries the app's name, this one keeps working when it is renamed.
     public const string AppStoreUrl = "https://apps.apple.com/app/id6850359418";
