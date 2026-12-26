@@ -3,6 +3,15 @@ namespace SeeCash.Components.Site;
 /// <summary>Contact details and helpers shared by the public site's components.</summary>
 public static class SiteInfo
 {
+    public const string BaseUrl = "https://see-cash.com";
+
+    /// <summary>The pages search engines may list; the same ones are in wwwroot/sitemap.xml.</summary>
+    public static readonly string[] PublicPages = ["/", "/privacy"];
+
+    /// <summary>The one address of a page in a language: Arabic is the plain address, English carries ?lang=en.</summary>
+    public static string PageUrl(string path, string lang)
+        => BaseUrl + path + (lang == SiteLanguage.English ? "?lang=en" : "");
+
     public const string WhatsAppNumber = "201080197811";
     public const string WhatsAppDisplay = "+20 108 019 7811";
 

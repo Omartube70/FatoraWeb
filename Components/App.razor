@@ -19,6 +19,8 @@
 
     @if (_isAdmin)
     {
+        <meta name="robots" content="noindex, nofollow" />
+
         @* The admin panel shares the public site's theme (same localStorage key), so it is applied before the first paint here too. *@
         <script>
             (function () {
@@ -62,6 +64,17 @@
                 // If site.js never loads, don't leave the reveal-on-scroll content hidden.
                 setTimeout(function () { if (!window.fx) d.classList.remove('fx-js'); }, 4000);
             })();
+        </script>
+
+        @* The name a search engine shows over the site's results. *@
+        <script type="application/ld+json">
+            {
+                "@@context": "https://schema.org",
+                "@@type": "WebSite",
+                "name": "SeeCash",
+                "alternateName": ["سيكاش", "See Cash"],
+                "url": "https://see-cash.com/"
+            }
         </script>
 
         <script type="application/ld+json">

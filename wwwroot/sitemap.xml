@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A new public page goes in here and in SiteInfo.PublicPages. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://see-cash.com/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://see-cash.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://see-cash.com/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://see-cash.com/" />
+  </url>
+  <url>
+    <loc>https://see-cash.com/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://see-cash.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://see-cash.com/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://see-cash.com/" />
+  </url>
+  <url>
+    <loc>https://see-cash.com/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://see-cash.com/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://see-cash.com/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://see-cash.com/privacy" />
+  </url>
+  <url>
+    <loc>https://see-cash.com/privacy?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://see-cash.com/privacy" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://see-cash.com/privacy?lang=en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://see-cash.com/privacy" />
+  </url>
+</urlset>

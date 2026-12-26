@@ -6,7 +6,7 @@
     <meta property="og:title" content="@PageTitleText" />
     <meta property="og:description" content="@T("كاشير ومخازن وحسابات في برنامج واحد، ويعمل حتى بدون إنترنت.", "Point of sale, stock and accounts in one program that works even offline.")" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://see-cash.com" />
+    <meta property="og:url" content="@SiteInfo.PageUrl(_page ?? "/", _lang)" />
     <meta property="og:image" content="https://see-cash.com/images/cover.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -15,6 +15,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@PageTitleText" />
     <meta name="twitter:image" content="https://see-cash.com/images/cover.jpg" />
+    @if (_page is not null)
+    {
+        @* Both languages live at one path, so a search engine is told which address belongs to which. *@
+        <link rel="canonical" href="@SiteInfo.PageUrl(_page, _lang)" />
+        <link rel="alternate" hreflang="ar" href="@SiteInfo.PageUrl(_page, SiteLanguage.Arabic)" />
+        <link rel="alternate" hreflang="en" href="@SiteInfo.PageUrl(_page, SiteLanguage.English)" />
+        <link rel="alternate" hreflang="x-default" href="@SiteInfo.PageUrl(_page, SiteLanguage.Arabic)" />
+    }
 </HeadContent>
 
 <CascadingValue Name="FxLang" Value="_lang">
@@ -39,9 +47,18 @@
 
     private string _lang = SiteLanguage.Arabic;
 
+    // Null on a page that is not for search engines (not found, error).
+    private string? _page;
+
     private string PageTitleText => T("سيكاش | كاشير ومخازن وحسابات", "SeeCash | Point of Sale & Inventory Management");
 
     private string T(string ar, string en) => _lang == SiteLanguage.Arabic ? ar : en;
 
-    protected override void OnInitialized() => _lang = SiteLanguage.FromRequest(HttpContext);
+    protected override void OnInitialized()
+    {
+        _lang = SiteLanguage.FromRequest(HttpContext);
+
+        var path = HttpContext?.Request.Path.Value?.TrimEnd('/').ToLowerInvariant();
+        _page = SiteInfo.PublicPages.FirstOrDefault(p => p.TrimEnd('/') == path);
+    }
 }
