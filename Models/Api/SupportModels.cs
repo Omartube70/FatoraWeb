@@ -1,4 +1,4 @@
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 public class SupportPaymentDto
 {

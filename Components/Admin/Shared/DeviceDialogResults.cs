@@ -1,4 +1,4 @@
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>What the rename dialog returns (the name empty = back to the app's own name).</summary>
 public sealed record DeviceRenameResult(string? DisplayName, string? AdminNote);

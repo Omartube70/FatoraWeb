@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 /// <summary>
 /// What a shop's app may switch on, as stored in License.Features (JSON). The keys are exactly
-/// the desktop's own feature switches (Fatora_DAL BusinessSettings / Fatora_BLL FeatureGuard),
+/// the desktop's own feature switches (SeeCash_DAL BusinessSettings / SeeCash_BLL FeatureGuard),
 /// so the app can apply the list straight to its settings: what is not in <see cref="Allowed"/>
 /// shows locked and stays off, and what IS in it the shop may turn on and off as it likes.
 /// A license with no Features at all (null) gets everything — every license issued before this

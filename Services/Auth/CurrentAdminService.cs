@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Auth;
+namespace SeeCash.Services.Auth;
 
 public class CurrentAdminService
 {

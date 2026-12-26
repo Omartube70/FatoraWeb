@@ -1,11 +1,11 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Fatora.Models.Api;
-using Fatora.Services.Auth;
+using SeeCash.Models.Api;
+using SeeCash.Services.Auth;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 // The Bearer token is attached per-request here (rather than via a DelegatingHandler)
 // because typed HttpClients build their handler pipeline through IHttpClientFactory's

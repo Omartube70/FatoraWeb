@@ -1,4 +1,4 @@
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 /// <summary>Where a shop's change request stands (the server's numbers).</summary>
 public enum ChangeRequestStatus

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace Fatora.Components.Site;
+namespace SeeCash.Components.Site;
 
 /// <summary>
 /// Base class of the public site's components. The current language is cascaded down from

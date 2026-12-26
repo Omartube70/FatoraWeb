@@ -1,13 +1,13 @@
 using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
-using Fatora.Components;
-using Fatora.Components.Site;
-using Fatora.Services.Api;
-using Fatora.Services.Auth;
-using Fatora.Services.Formatting;
-using Fatora.Services.Downloads;
-using Fatora.Services.Styles;
+using SeeCash.Components;
+using SeeCash.Components.Site;
+using SeeCash.Services.Api;
+using SeeCash.Services.Auth;
+using SeeCash.Services.Formatting;
+using SeeCash.Services.Downloads;
+using SeeCash.Services.Styles;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.ResponseCompression;
 using MudBlazor.Services;
@@ -22,7 +22,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddMudServices();
 
 // ============================================================
-// Admin authentication (cookie-based - the JWT from the Fatora
+// Admin authentication (cookie-based - the JWT from the SeeCash
 // API is stored server-side inside the encrypted auth cookie,
 // never in browser storage).
 // ============================================================
@@ -31,7 +31,7 @@ builder.Services
     .AddAuthentication(AdminAuthConstants.CookieScheme)
     .AddCookie(AdminAuthConstants.CookieScheme, options =>
     {
-        options.Cookie.Name = "Fatora.Admin.Auth";
+        options.Cookie.Name = "SeeCash.Admin.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
@@ -48,7 +48,7 @@ builder.Services.AddAntiforgery();
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 
 // ============================================================
-// Fatora API client (typed HttpClients backed by IHttpClientFactory)
+// SeeCash API client (typed HttpClients backed by IHttpClientFactory)
 // ============================================================
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
     ?? throw new InvalidOperationException("Api:BaseUrl is not configured.");

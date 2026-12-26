@@ -1,7 +1,7 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 /// <summary>The yearly technical support (api/admin/Support): default price, payments and a client's history.</summary>
 public class SupportService : ApiServiceBase

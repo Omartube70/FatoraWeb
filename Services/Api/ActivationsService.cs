@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 public class ActivationsService : ApiServiceBase
 {

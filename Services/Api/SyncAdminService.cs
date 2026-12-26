@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 /// <summary>
 /// The sync pages (api/admin/sync/*): read-only. Each method is one request; a page makes one or two of them

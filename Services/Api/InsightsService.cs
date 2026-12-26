@@ -1,7 +1,7 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 /// <summary>The dashboard, the devices page and the sign-in history (api/admin/dashboard, /devices, /devices/logins).</summary>
 public class InsightsService : ApiServiceBase

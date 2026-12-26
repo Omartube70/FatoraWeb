@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 
-namespace Fatora.Services.Styles;
+namespace SeeCash.Services.Styles;
 
 /// <summary>
 /// The public pages' styles (base.css + site.css) as one minified block, which App.razor puts in the page itself.

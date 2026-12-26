@@ -1,10 +1,10 @@
-using Fatora.Models.Api;
-using Fatora.Services.Formatting;
+using SeeCash.Models.Api;
+using SeeCash.Services.Formatting;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 // Shared request/error handling for every admin page: consistent loading flags,
 // toast messages, and automatic sign-out on 401 - so this logic isn't repeated

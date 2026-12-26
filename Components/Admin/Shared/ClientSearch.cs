@@ -1,6 +1,6 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>One search box for every admin screen: a client's code, or part of the name / shop / phone / e-mail.</summary>
 public static class ClientSearch

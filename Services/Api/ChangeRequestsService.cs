@@ -1,7 +1,7 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 /// <summary>The shops' change requests (api/admin/change-requests).</summary>
 public class ChangeRequestsService : ApiServiceBase

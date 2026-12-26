@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 public class ApiResult<T>
 {

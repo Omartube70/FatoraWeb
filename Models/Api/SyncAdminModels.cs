@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 // What GET api/admin/sync/* returns (the license server's AdminSyncDtos.cs). Every date is UTC. Payloads are the stored JSON with
 // credentials already replaced by "***" on the server; a shop's ShopName is its business name (null when the client no longer exists).

@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 // Note: unlike every other admin endpoint, POST /api/Auth/login does NOT wrap its
 // response in the {success,message,data,errors} envelope - it returns AdminLoginResponseDto

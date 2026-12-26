@@ -1,7 +1,7 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using MudBlazor;
 
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>The Arabic names and colours of a change request's state.</summary>
 public static class ChangeRequestLabels

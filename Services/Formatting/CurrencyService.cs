@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Fatora.Services.Formatting;
+namespace SeeCash.Services.Formatting;
 
 public class CurrencyService
 {

@@ -1,4 +1,4 @@
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>Small display rules shared by the sync pages.</summary>
 public static class SyncFormat

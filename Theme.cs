@@ -1,6 +1,6 @@
 using MudBlazor;
 
-namespace Fatora;
+namespace SeeCash;
 
 /// <summary>
 /// The admin panel's MudBlazor theme, in the colours of the public site (see the tokens at the top of

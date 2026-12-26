@@ -1,11 +1,11 @@
 using System.Security.Claims;
-using Fatora.Models.Api;
-using Fatora.Services.Api;
+using SeeCash.Models.Api;
+using SeeCash.Services.Api;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace Fatora.Services.Auth;
+namespace SeeCash.Services.Auth;
 
 // Plain (non-Blazor) endpoints for the login/logout POST.
 // Writing the auth cookie requires HttpContext.SignInAsync to run during a normal

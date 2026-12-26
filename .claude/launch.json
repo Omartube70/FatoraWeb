@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "fatora-web",
+      "name": "seecash-web",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "Fatora.csproj"],
+      "runtimeArgs": ["run", "--project", "SeeCash.csproj"],
       "port": 5117
     }
   ]

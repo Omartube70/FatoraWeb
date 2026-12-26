@@ -1,4 +1,4 @@
-namespace Fatora.Components.Site;
+namespace SeeCash.Components.Site;
 
 /// <summary>Contact details and helpers shared by the public site's components.</summary>
 public static class SiteInfo

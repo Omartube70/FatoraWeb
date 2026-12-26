@@ -1,4 +1,4 @@
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>Arabic texts for the raw values the license server sends (shared by the dashboard, the devices page and the log).</summary>
 public static class AdminLabels

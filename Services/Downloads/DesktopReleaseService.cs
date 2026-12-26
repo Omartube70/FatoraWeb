@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace Fatora.Services.Downloads;
+namespace SeeCash.Services.Downloads;
 
 public record DesktopRelease(string Version, string Name, DateTime PublishedAt, string PageUrl, string InstallerUrl);
 

@@ -1,4 +1,4 @@
-namespace Fatora.Services.Formatting;
+namespace SeeCash.Services.Formatting;
 
 /// <summary>
 /// Dates for the admin panel. The license server stores UTC; the panel shows the clock of the admin's

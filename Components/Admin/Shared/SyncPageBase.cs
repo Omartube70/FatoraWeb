@@ -1,10 +1,10 @@
 using System.Globalization;
-using Fatora.Models.Api;
-using Fatora.Services.Api;
-using Fatora.Services.Formatting;
+using SeeCash.Models.Api;
+using SeeCash.Services.Api;
+using SeeCash.Services.Formatting;
 using Microsoft.AspNetCore.Components;
 
-namespace Fatora.Components.Admin.Shared;
+namespace SeeCash.Components.Admin.Shared;
 
 /// <summary>
 /// What every sync page shares: loading with the REAL reason when a call fails (status code, "too many requests, try in a minute"),

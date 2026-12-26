@@ -1,7 +1,7 @@
-using Fatora.Models.Api;
+using SeeCash.Models.Api;
 using Microsoft.AspNetCore.Components.Authorization;
 
-namespace Fatora.Services.Api;
+namespace SeeCash.Services.Api;
 
 public class LicensesService : ApiServiceBase
 {

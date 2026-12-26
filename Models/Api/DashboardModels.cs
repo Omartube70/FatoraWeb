@@ -1,4 +1,4 @@
-namespace Fatora.Models.Api;
+namespace SeeCash.Models.Api;
 
 // What GET api/admin/dashboard, api/admin/devices and api/admin/devices/logins return.
 // A server that predates them answers 404 — the dashboard then falls back to the old endpoints.

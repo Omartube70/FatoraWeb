@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Fatora.Services.Auth;
+namespace SeeCash.Services.Auth;
 
 // Minimal, dependency-free reader for the JWT payload the API issues.
 // We only ever need to *read* claims already trusted (the token just came back
