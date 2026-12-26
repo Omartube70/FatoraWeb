@@ -13,6 +13,9 @@ public static class SiteInfo
     public const string ApkPath = "downloads/FatoraMobile.apk";
     public const string ApkUrl = "/downloads/SeeCash.apk";
 
+    // By the app's number only: the store's own link carries the app's name, this one keeps working when it is renamed.
+    public const string AppStoreUrl = "https://apps.apple.com/app/id6850359418";
+
     public static string WhatsApp(string message)
         => $"https://wa.me/{WhatsAppNumber}?text={Uri.EscapeDataString(message)}";
 }

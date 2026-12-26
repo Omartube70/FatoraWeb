@@ -31,7 +31,7 @@
 
             <article class="fx-platform" data-reveal data-spot style="--d:.08s">
                 <span class="fx-platform__icon fx-platform__icon--green"><FxIcon Path="@Icons.Material.Filled.Android" /></span>
-                <h3>@T("نسخة الموبايل", "Mobile version")</h3>
+                <h3>@T("نسخة أندرويد", "Android version")</h3>
                 <p class="fx-platform__meta">
                     <span>Android APK</span>
                     @if (_apkSize is not null)
@@ -47,6 +47,19 @@
             </article>
 
             <article class="fx-platform" data-reveal data-spot style="--d:.16s">
+                <span class="fx-platform__icon"><FxIcon Path="@Icons.Material.Filled.PhoneIphone" /></span>
+                <h3>@T("نسخة الآيفون", "iPhone version")</h3>
+                <p class="fx-platform__meta">
+                    <span>App Store</span>
+                </p>
+                <p class="fx-platform__text"><bdi dir="ltr">iOS 15</bdi>@T(" أو أحدث", " or later")</p>
+                <a class="fx-btn fx-btn--primary fx-btn--block" target="_blank" rel="noopener" href="@SiteInfo.AppStoreUrl">
+                    <FxIcon Path="@Icons.Material.Filled.PhoneIphone" />
+                    @T("تحميل من آب ستور", "Get it on the App Store")
+                </a>
+            </article>
+
+            <article class="fx-platform" data-reveal data-spot style="--d:.24s">
                 <span class="fx-platform__icon fx-platform__icon--amber"><FxIcon Path="@Icons.Material.Filled.Notes" /></span>
                 <h3>@T("ملاحظات الإصدار", "Release notes")</h3>
                 <p class="fx-platform__meta">
