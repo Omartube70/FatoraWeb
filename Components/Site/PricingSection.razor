@@ -5,7 +5,7 @@
     <div class="fx-container">
         <SectionHead Kicker="@T("الأسعار", "Pricing")"
                      Title="@T("أسعار واضحة، وكل شيء مشمول", "Clear prices, everything included")"
-                     Subtitle="@T("ادفع مرة واحدة لكل نسخة بلا رسوم خفية، والمزامنة مع السيرفر اختيارية بـ 1,000 جنيه سنوياً. جرّب مجاناً 7 أيام قبل أن تقرر.", "Pay once for each version with no hidden fees; server sync is optional at 1,000 EGP a year. Try it free for 7 days before you decide.")" />
+                     Subtitle="@T("تدفع ثمن النسخة مرة واحدة ومعها أول سنة دعم فني مجاناً، ثم 1,000 جنيه سنوياً للدعم. جرّب مجاناً 7 أيام قبل أن تقرر.", "Pay for each version once, with the first year of support free, then 1,000 EGP a year for support. Try it free for 7 days before you decide.")" />
 
         <div class="fx-plans">
             @for (var i = 0; i < Plans.Length; i++)
@@ -27,7 +27,7 @@
                                 <span class="fx-price__num">@plan.Price</span>
                             }
                         </p>
-                        <p class="fx-price__note">@T("دفعة واحدة · ترخيص مدى الحياة", "One-time payment · lifetime licence")</p>
+                        <p class="fx-price__note">@T("ترخيص مدى الحياة · أول سنة دعم مجاناً", "Lifetime licence · first year of support free")</p>
                     </div>
 
                     <ul class="fx-price__list">
@@ -48,11 +48,11 @@
         </div>
 
         <div class="fx-addon" data-reveal>
-            <span class="fx-addon__icon"><FxIcon Path="@Icons.Material.Filled.CloudSync" /></span>
+            <span class="fx-addon__icon"><FxIcon Path="@Icons.Material.Filled.SupportAgent" /></span>
             <div class="fx-addon__text">
-                <span class="fx-tag">@T("اختياري", "Optional")</span>
-                <h3>@T("المزامنة مع السيرفر", "Server sync")</h3>
-                <p>@T("اربط الكمبيوتر والموبايل عبر سيرفر سيكاش، فتظهر كل عملية بيع على كل الأجهزة. بدونها يعمل كل تطبيق بشكل مستقل وبدون إنترنت.", "Link desktop and mobile through the SeeCash server so every sale shows up on every device. Without it each app works on its own, offline.")</p>
+                <span class="fx-tag">@T("إجباري مع كل نسخة", "Required with every version")</span>
+                <h3>@T("الدعم الفني السنوي", "Yearly support")</h3>
+                <p>@T("يشمل الدعم الفني والتحديثات والمزامنة بين الكمبيوتر والموبايل. أول سنة مجاناً ويبدأ الدفع من السنة الثانية. وإذا لم تجدد يتوقف الدعم والتحديثات، ويظل البرنامج يعمل.", "Covers technical support, updates and sync between desktop and mobile. The first year is free and payment starts from the second. If you don't renew, support and updates stop and the program keeps working.")</p>
             </div>
             <p class="fx-addon__price">
                 @if (Ar)
@@ -71,7 +71,7 @@
                 <span class="fx-assure__icon fx-assure__icon--blue"><FxIcon Path="@Icons.Material.Filled.AllInclusive" /></span>
                 <div>
                     <h3>@T("ترخيص مدى الحياة", "Lifetime licence")</h3>
-                    <p>@T("ادفع مرة واحدة وتحصل على كل التحديثات القادمة مجاناً.", "Pay once and get every future update for free.")</p>
+                    <p>@T("ثمن النسخة يُدفع مرة واحدة، والبرنامج يظل يعمل معك.", "You pay for the version once, and the program keeps working.")</p>
                 </div>
             </div>
             <div class="fx-assure__card" data-reveal style="--d:.12s">
@@ -106,9 +106,9 @@
         [
             new("ترخيص مدى الحياة", "Lifetime licence"),
             new("جميع المميزات مشمولة", "All features included"),
-            new("تحديثات مجانية مدى الحياة", "Free lifetime updates"),
-            new("دعم فني على مدار الساعة", "24/7 priority support"),
-            new("تحديثات الأمان مجاناً", "Free security updates"),
+            new("أول سنة تحديثات مجاناً", "First year of updates free"),
+            new("أول سنة دعم فني مجاناً", "First year of support free"),
+            new("مزامنة مع الموبايل", "Sync with the mobile app"),
             new("يعمل بدون إنترنت", "Works offline"),
             new("دعم الطابعات الحرارية", "Thermal printer support"),
             new("قاعدة بيانات SQL Server", "SQL Server database"),
@@ -125,12 +125,12 @@
             new("مسح الباركود بكاميرا الموبايل", "Barcode scanning with the phone camera"),
             new("يعمل بدون إنترنت بقاعدة بيانات محلية", "Works offline with a local database"),
             new("طباعة الإيصالات على طابعة بلوتوث حرارية", "Receipts on a Bluetooth thermal printer"),
-            new("تحديثات مجانية مدى الحياة", "Free lifetime updates"),
-            new("دعم فني على مدار الساعة", "24/7 priority support"),
+            new("أول سنة تحديثات مجاناً", "First year of updates free"),
+            new("أول سنة دعم فني مجاناً", "First year of support free"),
             new("واجهة عربية وإنجليزية", "Arabic & English interface"),
         ],
         "اطلب نسخة الموبايل", "Get the mobile app",
-        "أندرويد 7.0 أو أحدث · دفعة واحدة", "Android 7.0 or later · pay once",
+        "أندرويد 7.0 أو أحدث", "Android 7.0 or later",
         "مرحباً، أريد نسخة الموبايل من سيكاش", "Hi, I'd like the mobile version of SeeCash"),
     ];
 }
