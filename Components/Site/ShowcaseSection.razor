@@ -133,8 +133,8 @@
             "E-wallets", "Wallet balances, today's commission and operations, with top-ups, withdrawals, adjustments and loans."),
         new("reports", "التقارير", "تقارير المبيعات والأرباح والمخزون والمرتجعات بفترات جاهزة (اليوم، أمس، آخر 7 أيام، هذا الشهر) ومبيعات كل يوم.",
             "Reports", "Sales, profit, inventory and returns reports with ready-made periods (today, yesterday, last 7 days, this month) and sales for every day."),
-        new("drawer", "القائمة الجانبية", "كل أقسام البرنامج في قائمة واحدة: الرئيسية والمخزون والمالية والعملاء والفريق، مع المزامنة والإعدادات.",
-            "Side menu", "Every area of the app in one menu: main, inventory, finance, customers & team, plus sync and settings."),
+        new("more", "كل الأقسام", "كل أقسام البرنامج في شاشة واحدة: المخزون والمالية والعملاء والفريق، مع المزامنة والإعدادات.",
+            "All sections", "Every area of the app on one screen: inventory, finance, customers & team, plus sync and settings."),
     ];
 
     private string Name(Shot shot, bool mobile) => $"screens/{(mobile ? "mobile" : "desktop")}/{Lang}/{shot.File}";
@@ -151,7 +151,7 @@
                 <source type="image/avif" srcset="@(now ? light : null)" data-srcset="@(now ? null : light)"
                         sizes="@(mobile ? "320px" : "(min-width: 1220px) 1180px, calc(100vw - 2.5rem)")" />
                 <img class="fx-stage__img @(i == 0 ? "is-active" : null)" src="@(now ? Original(shot, mobile) : null)" data-src="@(now ? null : Original(shot, mobile))"
-                     width="@(mobile ? 1170 : 1920)" height="@(mobile ? 2532 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
+                     width="@(mobile ? 1080 : 1920)" height="@(mobile ? 2339 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
             </picture>
         }
     </text>;
