@@ -3513,8 +3513,9 @@ html[data-fab] .fx-fab__top {
 }
 
 .fx-plans {
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
-    max-width: 860px;
+    max-width: 1080px;
 }
 
 .fx-plans .fx-price {
@@ -3592,7 +3593,7 @@ html[data-fab] .fx-fab__top {
 
 .fx-pricing .fx-addon {
     gap: 1rem;
-    max-width: 860px;
+    max-width: 1080px;
     margin-top: 1.25rem;
     padding: .95rem 1.25rem;
 }
@@ -3628,7 +3629,7 @@ html[data-fab] .fx-fab__top {
 
 .fx-pricing .fx-assure--row {
     gap: .8rem;
-    max-width: 860px;
+    max-width: 1080px;
     margin-top: 1rem;
 }
 
@@ -3652,9 +3653,49 @@ html[data-fab] .fx-fab__top {
     border-radius: 11px;
 }
 
+/* Wide cards: the price on one side, what it includes in the middle, the button on the other side. */
+@media (min-width: 901px) {
+    .fx-plans .fx-price {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr) 220px;
+        grid-template-rows: 1fr auto auto 1fr;
+        column-gap: 1.6rem;
+        padding: 1.5rem 1.7rem;
+    }
+
+    .fx-plans .fx-price__top,
+    .fx-plans .fx-price__list {
+        grid-row: 1 / -1;
+        align-self: center;
+    }
+
+    .fx-plans .fx-price__list {
+        grid-column: 2;
+        margin: 0;
+        padding: .3rem 1.6rem;
+        border-top: 0;
+        border-inline: 1px dashed var(--fx-line);
+    }
+
+    .fx-plans .fx-btn--block {
+        grid-area: 2 / 3;
+    }
+
+    .fx-plans .fx-price__fine {
+        grid-area: 3 / 3;
+    }
+}
+
+@media (min-width: 620px) {
+    .fx-plans .fx-price__list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .6rem 1.2rem;
+    }
+}
+
 @media (max-width: 900px) {
     .fx-plans {
-        max-width: 520px;
+        max-width: 640px;
     }
 
     .fx-pricing .fx-assure--row {
