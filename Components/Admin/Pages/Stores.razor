@@ -1,0 +1,204 @@
+@page "/admin/stores"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits AdminComponentBase
+@inject StoresService StoresApi
+@inject ClientsService ClientsApi
+@inject ChangeRequestsBadge Badge
+@inject DateService Dates
+@inject IDialogService DialogService
+
+<PageTitle>مواقع المحلات - لوحة الإدارة</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-3">مواقع المحلات</MudText>
+
+@if (_loading)
+{
+    <MudSkeleton Height="300px" />
+}
+else if (_loadFailed)
+{
+    <AdError Title="تعذر تحميل مواقع المحلات:" Message="@_loadError" OnRetry="LoadAsync" />
+}
+else
+{
+    <div class="d-flex flex-wrap align-center gap-3 mb-3">
+        <MudTextField T="string" Value="_searchText" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كوده أو عنوان الموقع..." Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                      Style="min-width: 280px; flex: 1;" />
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync">تحديث</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateAsync" Disabled="IsBusy">موقع لعميل</MudButton>
+    </div>
+    <MudChipSet T="string" SelectionMode="SelectionMode.SingleSelection" SelectedValue="_filter" SelectedValueChanged="@(v => _filter = v ?? All)" Class="mb-3">
+        <MudChip T="string" Value="@All" Color="Color.Primary">الكل (@_stores.Count)</MudChip>
+        @foreach (var state in new[] { StoreApproval.Asked, StoreApproval.Accepted, StoreApproval.Stopped, StoreApproval.Refused, StoreApproval.NotAsked })
+        {
+            <MudChip T="string" Value="@state.ToString()" Color="@ColorOf(state)">@Name(state) (@_stores.Count(s => s.Approval == state))</MudChip>
+        }
+    </MudChipSet>
+
+    <MudDataGrid Items="@_stores" SortMode="SortMode.Multiple" QuickFilter="@Matches" Elevation="1" RowsPerPage="int.MaxValue" Hover="true">
+        <Columns>
+            <PropertyColumn Property="x => x.ShopId" Title="كود العميل" />
+            <TemplateColumn Title="المحل" SortBy="x => x.Name">
+                <CellTemplate>
+                    <div>@context.Item.Name</div>
+                    <MudText Typo="Typo.caption">@context.Item.ClientName · <bdi dir="ltr">@context.Item.Phone</bdi></MudText>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="العنوان" SortBy="x => x.Slug">
+                <CellTemplate>
+                    @if (context.Item.IsLive)
+                    {
+                        <MudLink Href="@($"/{context.Item.Slug}")" Target="_blank" rel="noopener"><bdi dir="ltr">/@context.Item.Slug</bdi></MudLink>
+                    }
+                    else
+                    {
+                        <bdi dir="ltr">/@context.Item.Slug</bdi>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الحالة" SortBy="x => x.Approval">
+                <CellTemplate>
+                    <MudChip T="string" Size="Size.Small" Color="@ColorOf(context.Item.Approval)">@Name(context.Item.Approval)</MudChip>
+                    @if (!context.Item.ClientActive)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Error">حساب العميل محظور</MudText>
+                    }
+                    else if (context.Item.Approval == StoreApproval.Accepted)
+                    {
+                        <MudText Typo="Typo.caption">@(context.Item.IsEnabled ? "مفتوح للزباين" : "صاحبه قافله")</MudText>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الإجراءات" Sortable="false">
+                <CellTemplate>
+                    <MudStack Row="true" Spacing="1">
+                        @if (context.Item.Approval == StoreApproval.Accepted)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="IsBusy" OnClick="@(() => StopAsync(context.Item))">وقّف</MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success" Disabled="IsBusy" OnClick="@(() => AcceptAsync(context.Item))">@(context.Item.Approval == StoreApproval.Stopped ? "رجّعه" : "اقبل")</MudButton>
+                        }
+                        @if (context.Item.Approval == StoreApproval.Asked)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Disabled="IsBusy" OnClick="@(() => RefuseAsync(context.Item))">ارفض</MudButton>
+                        }
+                        <MudIconButton Icon="@Icons.Material.Filled.Person" Size="Size.Small" Href="@($"/admin/clients/{context.Item.ShopId}")" title="عرض العميل" />
+                    </MudStack>
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="تاريخ الطلب" SortBy="x => x.RequestedAt ?? DateTime.MinValue">
+                <CellTemplate>@(context.Item.RequestedAt is { } at ? Dates.FormatDateTime(at) : "—")</CellTemplate>
+            </TemplateColumn>
+            <PropertyColumn Property="x => x.Products" Title="منتجات الموقع" />
+            <PropertyColumn Property="x => x.CashierProducts" Title="منتجات الكاشير" />
+            <TemplateColumn Title="الجملة" SortBy="x => x.WholesaleEnabled">
+                <CellTemplate>@(context.Item.WholesaleEnabled ? "شغالة" : "—")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="آخر تحديث للمنتجات" SortBy="x => x.RefreshedAt ?? DateTime.MinValue">
+                <CellTemplate>@(context.Item.RefreshedAt is { } at ? Dates.FormatDateTime(at) : "—")</CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText Class="pa-4">مفيش مواقع هنا</MudText></NoRecordsContent>
+    </MudDataGrid>
+}
+
+@code {
+    private const string All = "all";
+
+    private List<StoreSummaryDto> _stores = new();
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _loadError;
+    private string _searchText = string.Empty;
+    private string _filter = All;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            // who is waiting for an answer first, then the newest
+            _stores = (await StoresApi.GetAllAsync()).OrderByDescending(s => s.Approval == StoreApproval.Asked).ThenByDescending(s => s.RequestedAt ?? s.CreatedAt).ToList();
+            _loadFailed = false;
+            Badge.Refresh();
+        }
+        catch (ApiException ex)
+        {
+            _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private bool Matches(StoreSummaryDto s) =>
+        (_filter == All || s.Approval.ToString() == _filter)
+        && (s.Slug.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) || s.Name.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)
+            || ClientSearch.Matches(new ClientDto { ClientId = s.ShopId, ClientName = s.ClientName, BusinessName = s.BusinessName, Phone = s.Phone, Email = s.Email }, _searchText));
+
+    private Task AcceptAsync(StoreSummaryDto s) => DoAsync(() => StoresApi.AcceptAsync(s.ShopId), $"موقع \"{s.Name}\" اتقبل. صاحبه يقدر يتحكم فيه دلوقتي.");
+
+    private async Task RefuseAsync(StoreSummaryDto s)
+    {
+        if (await ConfirmAsync("رفض الطلب", $"ترفض طلب موقع \"{s.Name}\"؟ صاحب المحل يقدر يبعت طلب تاني.", "ارفض"))
+            await DoAsync(() => StoresApi.RefuseAsync(s.ShopId), "الطلب اترفض");
+    }
+
+    private async Task StopAsync(StoreSummaryDto s)
+    {
+        if (await ConfirmAsync("إيقاف الموقع", $"توقّف موقع \"{s.Name}\"؟ الزباين مش هيشوفوه وصاحبه مش هيدخل اللوحة لحد ما ترجّعه. مفيش حاجة هتتمسح.", "وقّف"))
+            await DoAsync(() => StoresApi.StopAsync(s.ShopId), "الموقع وقف");
+    }
+
+    private async Task CreateAsync()
+    {
+        List<ClientDto>? clients = await RunAsync(() => ClientsApi.GetAllAsync());
+        if (clients is null) return;
+
+        // (a client whose website is stopped, refused or waiting has its button in the list)
+        var free = clients.Where(c => c.Status == "Active" && _stores.All(s => s.ShopId != c.ClientId)).ToList();
+        var dialog = await DialogService.ShowAsync<NewStoreDialog>("موقع جديد لعميل", new DialogParameters<NewStoreDialog> { { x => x.Clients, free } });
+        if (await dialog.Result is { Canceled: false, Data: int clientId })
+            await DoAsync(() => StoresApi.CreateAsync(clientId), "الموقع اتعمل، وهو مقفول لحد ما صاحبه يفتحه");
+    }
+
+    private async Task DoAsync(Func<Task> action, string done)
+    {
+        // (also after a refusal: the list on the screen is then an old one)
+        await RunAsync(action, successMessage: done);
+        await LoadAsync();
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string confirm)
+    {
+        var parameters = new DialogParameters<ConfirmDialog> { { x => x.Title, title }, { x => x.Message, message }, { x => x.ConfirmText, confirm } };
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(title, parameters);
+        return await dialog.Result is { Canceled: false };
+    }
+
+    private static string Name(StoreApproval a) => a switch
+    {
+        StoreApproval.Asked => "مستني موافقتك",
+        StoreApproval.Accepted => "مقبول",
+        StoreApproval.Refused => "مرفوض",
+        StoreApproval.Stopped => "إنت موقّفه",
+        _ => "ما طلبش لسه"
+    };
+
+    private static Color ColorOf(StoreApproval a) => a switch
+    {
+        StoreApproval.Asked => Color.Warning,
+        StoreApproval.Accepted => Color.Success,
+        StoreApproval.Refused or StoreApproval.Stopped => Color.Error,
+        _ => Color.Default
+    };
+}

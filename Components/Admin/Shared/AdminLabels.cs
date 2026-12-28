@@ -54,6 +54,10 @@ public static class AdminLabels
         ["SupportPaymentAdded"] = "دفعة دعم فني",
         ["SupportPaymentDeleted"] = "حذف دفعة دعم فني",
         ["SupportPriceChanged"] = "تغيير سعر الدعم الفني",
+        ["StoreRequested"] = "طلب موقع لمحل",
+        ["StoreAccepted"] = "الموافقة على موقع محل",
+        ["StoreRefused"] = "رفض طلب موقع محل",
+        ["StoreStopped"] = "إيقاف موقع محل",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;
@@ -63,12 +67,13 @@ public static class AdminLabels
     {
         "BlockClient" or "RevokeLicense" or "DeactivateDevice" or "DeactivatePlan" or "SyncDeviceDisabled"
             or "DeleteClient" or "DeleteLicense" or "DeleteActivation" or "AccountDeletionRequested"
-            or "SyncDeviceRemoved" or "SyncDeviceForgotten" or "SyncDeviceTrustRevoked" or "SyncLinkRefused" => "rose",
+            or "SyncDeviceRemoved" or "SyncDeviceForgotten" or "SyncDeviceTrustRevoked" or "SyncLinkRefused"
+            or "StoreRefused" or "StoreStopped" => "rose",
         "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent"
             or "SyncDevicePurged" or "SyncLinkPolicyChanged" or "SyncDeviceResyncRequested" or "SyncInviteRevoked" => "amber",
         "UnblockClient" or "ActivateLicense" or "ActivateDevice" or "CreatePlan" or "RenewLicense"
             or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister"
-            or "SyncDeviceLinked" or "SyncInviteCreated" or "SyncDeviceRenamed" => "teal",
+            or "SyncDeviceLinked" or "SyncInviteCreated" or "SyncDeviceRenamed" or "StoreAccepted" => "teal",
         "AdminLogin" or "SyncUserLogin" or "SyncTrustedSignIn" => "sky",
         _ => "blue"
     };

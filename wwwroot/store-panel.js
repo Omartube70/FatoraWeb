@@ -99,11 +99,30 @@
             .then(function (r) {
                 if (r.status === 401) { settingsDirty = false; location.href = '/my-store/login'; return new Promise(function () { }); }
                 return r.json().catch(function () { return {}; }).then(function (answer) {
+                    if (r.status === 403 && /^site_/.test(answer.errorCode || '')) { notAccepted(answer.errorCode); return new Promise(function () { }); }
                     if (!r.ok) throw new Refused(answer.errorCode || 'failed', r.status);
                     return answer.data;
                 });
             });
     }
+
+    // ---------------------------------------------------------------- a website that is not accepted (yet, or any more): only this card
+
+    function notAccepted(code) {
+        settingsDirty = false;
+        all('dialog[open]').forEach(function (d) { d.close(); });
+        $('[data-sp-loading]').hidden = true;
+        $('[data-sp-body]').hidden = true;
+        $('[data-sp-approval-title]').textContent = say(code);
+        $('[data-sp-approval-text]').textContent = say(code + '_text');
+        $('[data-sp-ask]').hidden = code !== 'site_not_asked' && code !== 'site_refused';
+        $('[data-sp-approval]').hidden = false;
+        root.removeAttribute('aria-busy');
+    }
+    on($('[data-sp-ask]'), 'click', function (e) {
+        // (the page's first question again: the server says what the request became)
+        busy(e.currentTarget, function () { return call('POST', '/request', {}).then(function () { location.reload(); }); });
+    });
 
     var toastTimer;
     function toast(text, bad) {

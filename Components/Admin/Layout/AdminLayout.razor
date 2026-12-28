@@ -5,6 +5,7 @@
 @inject CurrentAdminService CurrentAdmin
 @inject DateService Clock
 @inject ChangeRequestsService ChangeRequestsApi
+@inject StoresService StoresApi
 @inject ChangeRequestsBadge RequestsBadge
 
 <MudThemeProvider Theme="@ThemeProvider.GetTheme()" IsDarkMode="_isDarkMode" DefaultScrollbar="false" />
@@ -86,6 +87,14 @@
                 }
             </MudNavLink>
 
+            <MudNavLink Href="/admin/stores" Icon="@Icons.Material.Filled.Storefront">
+                مواقع المحلات
+                @if (_newStores > 0)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Class="ms-2">@_newStores</MudChip>
+                }
+            </MudNavLink>
+
             <div class="ad-nav__label">المزامنة</div>
             <MudNavLink Href="/admin/sync" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Sync">نظرة عامة</MudNavLink>
             <MudNavLink Href="/admin/sync/devices" Icon="@Icons.Material.Filled.Devices">أجهزة المزامنة</MudNavLink>
@@ -123,7 +132,7 @@
 @code {
     private bool _drawerOpen = true;
     private bool _isDarkMode;
-    private int _newRequests;
+    private int _newRequests, _newStores;
     private string? _username;
     private IJSObjectReference? _module;
 
@@ -141,21 +150,26 @@
 
     private async Task CountNewRequestsAsync()
     {
-        try
-        {
-            var count = await ChangeRequestsApi.GetNewCountAsync();
-            if (count == _newRequests) return;
-            _newRequests = count;
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (Exception) { /* only a number in the menu */ }
+        var requests = CountAsync(() => ChangeRequestsApi.GetNewCountAsync(), _newRequests);
+        var stores = CountAsync(() => StoresApi.GetNewCountAsync(), _newStores);
+        await Task.WhenAll(requests, stores);
+        if (requests.Result == _newRequests && stores.Result == _newStores) return;
+        (_newRequests, _newStores) = (requests.Result, stores.Result);
+        try { await InvokeAsync(StateHasChanged); }
+        catch (ObjectDisposedException) { /* the page was left meanwhile */ }
+    }
+
+    private static async Task<int> CountAsync(Func<Task<int>> count, int now)
+    {
+        try { return await count(); }
+        catch (Exception) { return now; /* only a number in the menu */ }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
 
-        // the number beside "change requests": now, on every page change, and when the page itself changes a request
+        // the numbers beside "change requests" and "websites": now, on every page change, and when the page itself changes a request
         Nav.LocationChanged += OnLocationChanged;
         RequestsBadge.Changed += OnRequestsChanged;
         _ = CountNewRequestsAsync();

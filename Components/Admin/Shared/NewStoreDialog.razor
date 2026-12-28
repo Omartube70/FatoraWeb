@@ -1,0 +1,28 @@
+@using SeeCash.Models.Api
+
+@* Picks the client to make a website for. The answer is the client's code. *@
+<MudDialog>
+    <TitleContent><MudText Typo="Typo.h6">موقع جديد لعميل</MudText></TitleContent>
+    <DialogContent>
+        <MudAutocomplete T="ClientDto" @bind-Value="_client" SearchFunc="SearchAsync" ToStringFunc="@(c => c is null ? "" : $"{c.BusinessName} (كود {c.ClientId})")"
+                         Label="العميل" Placeholder="اسم العميل أو كوده" Variant="Variant.Outlined" MaxItems="30" ResetValueOnEmptyText="true" />
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+            الموقع هيتعمل مقبول ومقفول. صاحب المحل يدخل بإيميله من <bdi dir="ltr" style="white-space: nowrap;">see-cash.com/my-store</bdi>، يجيب منتجاته ويفتحه.
+        </MudAlert>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">إلغاء</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="_client is null" OnClick="() => Dialog.Close(DialogResult.Ok(_client!.ClientId))">اعمل الموقع</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<ClientDto> Clients { get; set; } = default!;
+
+    private ClientDto? _client;
+
+    // (the box holds the picked client's own text while it is open again: the whole list then)
+    private Task<IEnumerable<ClientDto>> SearchAsync(string? text, CancellationToken ct) =>
+        Task.FromResult(Clients.Where(c => _client is not null || ClientSearch.Matches(c, text)));
+}

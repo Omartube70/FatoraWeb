@@ -24,7 +24,7 @@ public class ChangeRequestsService : ApiServiceBase
         => DeleteRequestAsync($"api/admin/change-requests/{id}", ct);
 }
 
-/// <summary>Lets the page tell the menu that the number of new requests may have changed.</summary>
+/// <summary>Lets a page tell the menu that the number of new requests (change requests, website requests) may have changed.</summary>
 public class ChangeRequestsBadge
 {
     public event Action? Changed;

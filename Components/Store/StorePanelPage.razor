@@ -19,6 +19,12 @@
     <main class="st-wrap st-main" data-sp-panel data-api="@Site.ApiUrl" aria-busy="true">
         <p class="sp-loading" data-sp-loading>@T("لحظة…", "One moment…")</p>
 
+        <section class="sp-card sp-start" data-sp-approval hidden>
+            <h2 data-sp-approval-title></h2>
+            <p data-sp-approval-text></p>
+            <button type="button" class="st-btn" data-sp-ask hidden>@T("ابعت الطلب", "Send the request")</button>
+        </section>
+
         <div data-sp-body hidden>
             <section class="sp-card sp-status">
                 <div class="sp-status__row">

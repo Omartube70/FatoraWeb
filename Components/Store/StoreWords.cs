@@ -16,6 +16,16 @@ public static class StoreWords
         ("otp_required", "الدخول انتهى. ابدأ من الأول.", "The sign-in has expired. Start again."),
         ("no_account", "مفيش حساب شغال بالإيميل ده.", "No active account has this e-mail."),
 
+        // no website yet: the shop asks, SeeCash accepts
+        ("site_not_asked", "اطلب موقع لمحلك", "Ask for your shop's website"),
+        ("site_not_asked_text", "موقع باسم محلك فيه منتجاتك وأسعارها. ابعت الطلب، وأول ما نوافق عليه هتتحكم في الموقع من هنا.", "A website with your shop's name, products and prices. Send the request, and once we accept it you control the website from here."),
+        ("site_asked", "طلبك وصل", "We have your request"),
+        ("site_asked_text", "بنراجعه دلوقتي. افتح الصفحة دي تاني بعد شوية، ولما نوافق هتلاقي لوحة موقعك هنا.", "We are looking at it. Open this page again later: once it is accepted, your website's panel is here."),
+        ("site_refused", "الطلب ماتقبلش", "The request was not accepted"),
+        ("site_refused_text", "كلّم سيكاش لو عايز تعرف السبب، أو ابعت الطلب تاني.", "Contact SeeCash to know why, or send the request again."),
+        ("site_stopped", "موقعك متوقف", "Your website is stopped"),
+        ("site_stopped_text", "الزباين مش شايفينه دلوقتي، ومنتجاتك وإعداداتك محفوظة. كلّم سيكاش عشان يرجع.", "Customers cannot see it now. Your products and settings are kept. Contact SeeCash to bring it back."),
+
         // what the server refuses
         ("bad_address", "اللينك لازم يبقى حروف إنجليزي صغيرة وأرقام، من 3 لـ 40.", "The address must be 3 to 40 small English letters or digits."),
         ("address_taken", "اللينك ده محجوز. اختار اسم تاني.", "This address is taken. Choose another one."),
