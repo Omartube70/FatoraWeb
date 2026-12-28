@@ -7,7 +7,7 @@
         <MudAutocomplete T="ClientDto" @bind-Value="_client" SearchFunc="SearchAsync" ToStringFunc="@(c => c is null ? "" : $"{c.BusinessName} (كود {c.ClientId})")"
                          Label="العميل" Placeholder="اسم العميل أو كوده" Variant="Variant.Outlined" MaxItems="30" ResetValueOnEmptyText="true" />
         <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
-            الموقع هيتعمل مقبول ومقفول. صاحب المحل يدخل بإيميله من <bdi dir="ltr" style="white-space: nowrap;">see-cash.com/my-store</bdi>، يجيب منتجاته ويفتحه.
+            الموقع هيتعمل مقبول ومقفول، ويتبعت لصاحبه إيميل باللينكات. يدخل بإيميله من <bdi dir="ltr" style="white-space: nowrap;">see-cash.com/my-store</bdi>، يجيب منتجاته ويفتحه.
         </MudAlert>
     </DialogContent>
     <DialogActions>

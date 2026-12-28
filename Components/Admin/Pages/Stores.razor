@@ -145,7 +145,7 @@ else
         && (s.Slug.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase) || s.Name.Contains(_searchText.Trim(), StringComparison.OrdinalIgnoreCase)
             || ClientSearch.Matches(new ClientDto { ClientId = s.ShopId, ClientName = s.ClientName, BusinessName = s.BusinessName, Phone = s.Phone, Email = s.Email }, _searchText));
 
-    private Task AcceptAsync(StoreSummaryDto s) => DoAsync(() => StoresApi.AcceptAsync(s.ShopId), $"موقع \"{s.Name}\" اتقبل. صاحبه يقدر يتحكم فيه دلوقتي.");
+    private Task AcceptAsync(StoreSummaryDto s) => TellAsync(() => StoresApi.AcceptAsync(s.ShopId), $"موقع \"{s.Name}\" اتقبل");
 
     private async Task RefuseAsync(StoreSummaryDto s)
     {
@@ -168,7 +168,17 @@ else
         var free = clients.Where(c => c.Status == "Active" && _stores.All(s => s.ShopId != c.ClientId)).ToList();
         var dialog = await DialogService.ShowAsync<NewStoreDialog>("موقع جديد لعميل", new DialogParameters<NewStoreDialog> { { x => x.Clients, free } });
         if (await dialog.Result is { Canceled: false, Data: int clientId })
-            await DoAsync(() => StoresApi.CreateAsync(clientId), "الموقع اتعمل، وهو مقفول لحد ما صاحبه يفتحه");
+            await TellAsync(() => StoresApi.CreateAsync(clientId), "الموقع اتعمل، وهو مقفول لحد ما صاحبه يفتحه");
+    }
+
+    /// <summary>A step that sends the shop an e-mail.</summary>
+    private async Task TellAsync(Func<Task<bool>> action, string done)
+    {
+        bool? mailed = null;
+        await RunAsync(async () => { mailed = await action(); }, showSuccessToast: false);
+        if (mailed == true) Snackbar.Add($"{done}، واتبعت لصاحبه إيميل باللينكات.", Severity.Success);
+        else if (mailed == false) Snackbar.Add($"{done}، بس الإيميل ما اتبعتش. بلّغ صاحبه بنفسك.", Severity.Warning);
+        await LoadAsync();
     }
 
     private async Task DoAsync(Func<Task> action, string done)

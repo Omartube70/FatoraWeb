@@ -20,7 +20,7 @@ public static class StoreWords
         ("site_not_asked", "اطلب موقع لمحلك", "Ask for your shop's website"),
         ("site_not_asked_text", "موقع باسم محلك فيه منتجاتك وأسعارها. ابعت الطلب، وأول ما نوافق عليه هتتحكم في الموقع من هنا.", "A website with your shop's name, products and prices. Send the request, and once we accept it you control the website from here."),
         ("site_asked", "طلبك وصل", "We have your request"),
-        ("site_asked_text", "بنراجعه دلوقتي. افتح الصفحة دي تاني بعد شوية، ولما نوافق هتلاقي لوحة موقعك هنا.", "We are looking at it. Open this page again later: once it is accepted, your website's panel is here."),
+        ("site_asked_text", "بنراجعه دلوقتي. لما نوافق هيجيلك إيميل، وهتلاقي لوحة موقعك هنا.", "We are looking at it. You will get an e-mail once it is accepted, and your website's panel will be here."),
         ("site_refused", "الطلب ماتقبلش", "The request was not accepted"),
         ("site_refused_text", "كلّم سيكاش لو عايز تعرف السبب، أو ابعت الطلب تاني.", "Contact SeeCash to know why, or send the request again."),
         ("site_stopped", "موقعك متوقف", "Your website is stopped"),

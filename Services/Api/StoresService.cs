@@ -14,16 +14,17 @@ public class StoresService : ApiServiceBase
     public Task<int> GetNewCountAsync(CancellationToken ct = default)
         => GetAsync<int>("api/admin/stores/new-count", ct);
 
-    public Task CreateAsync(int clientId, CancellationToken ct = default)
-        => PostAsync($"api/admin/stores/{clientId}", ct: ct);
+    /// <returns>False = done, but the e-mail that tells the shop was not sent.</returns>
+    public Task<bool> CreateAsync(int clientId, CancellationToken ct = default) => SendAsync(clientId.ToString(), ct);
 
-    public Task AcceptAsync(int shopId, CancellationToken ct = default) => SetAsync(shopId, "accept", ct);
-    public Task RefuseAsync(int shopId, CancellationToken ct = default) => SetAsync(shopId, "refuse", ct);
-    public Task StopAsync(int shopId, CancellationToken ct = default) => SetAsync(shopId, "stop", ct);
+    /// <inheritdoc cref="CreateAsync"/>
+    public Task<bool> AcceptAsync(int shopId, CancellationToken ct = default) => SendAsync($"{shopId}/accept", ct);
+    public Task RefuseAsync(int shopId, CancellationToken ct = default) => SendAsync($"{shopId}/refuse", ct);
+    public Task StopAsync(int shopId, CancellationToken ct = default) => SendAsync($"{shopId}/stop", ct);
 
-    private async Task SetAsync(int shopId, string step, CancellationToken ct)
+    private async Task<bool> SendAsync(string path, CancellationToken ct)
     {
-        try { await PostAsync($"api/admin/stores/{shopId}/{step}", ct: ct); }
+        try { return await PostAsync<bool>($"api/admin/stores/{path}", ct: ct); }
         catch (ApiException ex) when (ex.StatusCode == 409) { throw new ApiException("حالة الموقع اتغيّرت. حدّث الصفحة وجرّب تاني.", 409); }
     }
 }
