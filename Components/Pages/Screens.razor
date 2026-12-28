@@ -1,0 +1,70 @@
+@page "/screens"
+@inherits FxComponentBase
+
+<PageTitle>@T("كل شاشات برنامج سيكاش | كمبيوتر وموبايل", "All SeeCash screens | Desktop & Mobile")</PageTitle>
+
+<section class="fx-section fx-screens" id="screens">
+    <div class="fx-container">
+        <header class="fx-screens__head">
+            <h1>@T("كل شاشات سيكاش", "Every SeeCash screen")</h1>
+            <p>@T($"{ScreenCatalog.Count} صورة من البرنامج على الكمبيوتر والموبايل ببيانات تجريبية. اضغط على أي صورة لتكبيرها، وغيّر اللغة أو الوضع الداكن من أعلى الصفحة لترى الشاشات بنفس الاختيار.",
+                  $"{ScreenCatalog.Count} pictures of the program on desktop and mobile, with sample data. Click a picture to enlarge it, and switch the language or the dark mode at the top of the page to see the screens the same way.")</p>
+        </header>
+
+        <div class="fx-seg-wrap">
+            <div class="fx-seg" role="tablist" aria-label="@T("اختر المنصة", "Choose a platform")">
+                <span class="fx-seg__thumb" aria-hidden="true"></span>
+                <button type="button" role="tab" class="fx-seg__btn is-active" aria-selected="true" data-fx-screens="desktop">
+                    <FxIcon Path="@Icons.Material.Filled.DesktopWindows" />
+                    @T("الكمبيوتر", "Desktop")
+                </button>
+                <button type="button" role="tab" class="fx-seg__btn" aria-selected="false" data-fx-screens="mobile">
+                    <FxIcon Path="@Icons.Material.Filled.PhoneAndroid" />
+                    @T("الموبايل", "Mobile")
+                </button>
+            </div>
+        </div>
+
+        @Platform("desktop", ScreenCatalog.Desktop)
+        @Platform("mobile", ScreenCatalog.Mobile)
+    </div>
+
+    <Lightbox />
+</section>
+
+@code {
+    private RenderFragment Platform(string platform, ScreenGroup[] groups) => @<div data-fx-set="@platform" hidden="@(platform != "desktop")">
+        <nav class="fx-screens__groups" aria-label="@T("أقسام البرنامج", "Parts of the program")">
+            @foreach (var group in groups)
+            {
+                <a href="#@platform-@group.Id">@T(group.TitleAr, group.TitleEn)</a>
+            }
+        </nav>
+
+        @foreach (var group in groups)
+        {
+            <h2 class="fx-screens__title" id="@platform-@group.Id">@T(group.TitleAr, group.TitleEn)</h2>
+            <div class="fx-screens__grid @(platform == "mobile" ? "fx-screens__grid--phone" : null)">
+                @foreach (var screen in group.Screens)
+                {
+                    @for (var page = 1; page <= screen.Pages; page++)
+                    {
+                        @Card(platform, screen, page)
+                    }
+                }
+            </div>
+        }
+    </div>;
+
+    private RenderFragment Card(string platform, Screen screen, int page)
+    {
+        var name = $"{platform}/{screen.File}{(page > 1 ? $"-page{page}" : null)}";
+        var title = T(screen.TitleAr, screen.TitleEn) + (page > 1 ? $" ({page})" : null);
+        var (small, full) = platform == "mobile" ? (420, 720) : (480, 1440);
+
+        return @<button type="button" class="fx-screen" data-fx-screen data-full="@ScreenUrl(name, "light", full)" data-full-dark="@ScreenUrl(name, "dark", full)">
+            <ScreenPicture Name="@name" Widths="[small]" Width="@(platform == "mobile" ? 420 : 480)" Height="@(platform == "mobile" ? 910 : 273)" />
+            <span>@title</span>
+        </button>;
+    }
+}

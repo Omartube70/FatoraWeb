@@ -6,7 +6,7 @@ public static class SiteInfo
     public const string BaseUrl = "https://see-cash.com";
 
     /// <summary>The pages search engines may list; the same ones are in wwwroot/sitemap.xml.</summary>
-    public static readonly string[] PublicPages = ["/", "/privacy"];
+    public static readonly string[] PublicPages = ["/", "/screens", "/privacy"];
 
     /// <summary>The one address of a page in a language: Arabic is the plain address, English carries ?lang=en.</summary>
     public static string PageUrl(string path, string lang)

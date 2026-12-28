@@ -59,12 +59,13 @@
                         <i></i><i></i><i></i>
                         <span>SeeCash</span>
                     </div>
-                    <picture>
-                        <source type="image/avif" srcset="@Srcset($"screens/desktop/{Lang}/cashier", 720, 1280, 1920)"
-                                sizes="(min-width: 1081px) 590px, (min-width: 800px) 760px, calc(100vw - 2.5rem)" />
-                        <img class="fx-device__shot" src="@Assets[$"images/screens/desktop/{Lang}/cashier.png"]" width="1920" height="1080"
-                             alt="@T("شاشة الكاشير في برنامج سيكاش", "The SeeCash cashier screen")" fetchpriority="high" />
-                    </picture>
+                    <ScreenPicture Name="desktop/cashier" Class="fx-device__shot" First Widths="[720, 1440]" Width="1440" Height="819"
+                                   Sizes="(min-width: 1081px) 590px, (min-width: 800px) 760px, calc(100vw - 2.5rem)"
+                                   Alt="@T("شاشة الكاشير في برنامج سيكاش", "The SeeCash cashier screen")" />
+                    @* Right after the picture, before it starts to load: a visitor who chose a theme gets the picture of that theme. *@
+                    <script>
+                        document.querySelector('source[data-fx-dark]').media = document.documentElement.getAttribute('data-theme') === 'dark' ? 'all' : 'not all';
+                    </script>
                     <span class="fx-device__shine" aria-hidden="true"></span>
                 </div>
 

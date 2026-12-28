@@ -56,37 +56,22 @@
             @Thumbs(MobileShots, mobile: true)
         </div>
 
-        <p class="fx-note" data-fx-set="mobile" hidden>@T("لقطات الموبايل مأخوذة ببيانات تجريبية.", "The mobile screenshots use sample data.")</p>
+        <p class="fx-showcase__all" data-reveal>
+            <a class="fx-btn fx-btn--ghost" href="/screens">
+                <FxIcon Path="@Icons.Material.Filled.GridView" />
+                @T($"كل شاشات البرنامج ({ScreenCatalog.Count} صورة)", $"All the screens ({ScreenCatalog.Count} pictures)")
+            </a>
+        </p>
+        <p class="fx-note">@T("الصور مأخوذة ببيانات تجريبية، وتتغيّر مع لغة الموقع والوضع الداكن أو الفاتح.", "The pictures use sample data, and follow the site's language and its light or dark mode.")</p>
     </div>
 
-    @* The enlarged picture: site.js puts a copy of this on the page while it is open. *@
-    <template data-fx-lightbox>
-        <div class="fx-lightbox" role="dialog" aria-modal="true" tabindex="-1">
-            <button type="button" class="fx-lightbox__close" data-fx-close aria-label="@T("إغلاق", "Close")">
-                <FxIcon Path="@Icons.Material.Filled.Close" />
-            </button>
-            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--prev" data-fx-step="-1" aria-label="@T("السابق", "Previous")">
-                <FxIcon Path="@Icons.Material.Filled.ChevronLeft" Class="fx-flip" />
-            </button>
-            <figure class="fx-lightbox__fig">
-                <img alt="" />
-                <figcaption>
-                    <strong></strong>
-                    <span></span>
-                </figcaption>
-            </figure>
-            <button type="button" class="fx-lightbox__nav fx-lightbox__nav--next" data-fx-step="1" aria-label="@T("التالي", "Next")">
-                <FxIcon Path="@Icons.Material.Filled.ChevronRight" Class="fx-flip" />
-            </button>
-        </div>
-    </template>
+    <Lightbox />
 </section>
 
 @code {
-    private record Shot(string File, string TitleAr, string TextAr, string TitleEn, string TextEn, int Width = 1920);
+    private record Shot(string File, string TitleAr, string TextAr, string TitleEn, string TextEn);
 
-    // Desktop: rendered from the real desktop app (every form drawn off-screen with DrawToBitmap).
-    // Mobile: rendered from the real Flutter screens with sample data. One folder per language for both.
+    // The pictures are made as described in tools/optimize-images.py, with a made-up shop. /screens shows all of them.
     private static readonly Shot[] DesktopShots =
     [
         new("cashier", "شاشة الكاشير", "بيع بأنماط متعددة: عادي واستلام وتوصيل وطاولات وتقسيط وآجل، مع الدفع نقداً أو بالبطاقة أو المحفظة واختصارات لوحة المفاتيح.",
@@ -102,10 +87,10 @@
         new("invoices", "الفواتير", "سجل الفواتير مع إجمالي الإيرادات وطرق الدفع (نقدي، محفظة، تقسيط، آجل) وحالة الطلبات، مع بحث وتصفية.",
             "Invoices", "The invoice log with total revenue, payment methods (cash, wallet, installment, credit) and order status, plus search and filters."),
         new("invoice-details", "تفاصيل الفاتورة", "أصناف الفاتورة وكمياتها وربحها، والمدفوع والباقي وحساب العميل قبلها وبعدها، مع الطباعة وتصدير PDF.",
-            "Invoice details", "The items with their quantity and profit, what was paid and what is left, and the customer's account before and after - with printing and PDF export.", Width: 1056),
+            "Invoice details", "The items with their quantity and profit, what was paid and what is left, and the customer's account before and after - with printing and PDF export."),
         new("installments", "التقسيط", "خطط تقسيط للعملاء مع المبلغ المدفوع والمتبقي وحالة كل خطة.",
             "Installments", "Installment plans for customers with the amount paid, the amount remaining and the status of each plan."),
-        new("ewallet", "المحافظ الإلكترونية", "تحويل وإيداع وسحب وشحن لمحافظ مثل فودافون كاش وإنستا باي، مع متابعة الأرباح والقروض.",
+        new("wallet-dashboard", "المحافظ الإلكترونية", "تحويل وإيداع وسحب وشحن لمحافظ مثل فودافون كاش وإنستا باي، مع متابعة الأرباح والقروض.",
             "E-wallets", "Transfers, deposits, withdrawals and top-ups for wallets such as Vodafone Cash and InstaPay, with profit and loan tracking."),
         new("add-user", "المستخدمون والصلاحيات", "أنشئ مستخدماً واختر دوراً جاهزاً (مدير، كاشير، عارض...) أو تحكّم في 34 صلاحية واحدة واحدة.",
             "Users & permissions", "Create a user and pick a ready-made role (admin, manager, cashier, viewer...) or fine-tune 34 individual permissions."),
@@ -115,11 +100,11 @@
 
     private static readonly Shot[] MobileShots =
     [
-        new("cashier", "الكاشير", "اختر المنتجات بلمسة أو بالبحث أو بمسح الباركود بكاميرا الموبايل، مع تصنيفات سريعة وعرض مخزون كل صنف.",
+        new("cashier-items-2", "الكاشير", "اختر المنتجات بلمسة أو بالبحث أو بمسح الباركود بكاميرا الموبايل، مع تصنيفات سريعة وعرض مخزون كل صنف.",
             "Cashier", "Pick products with a tap, a search or by scanning a barcode with the phone camera, with quick category chips and each item's stock."),
-        new("cart", "السلة والدفع", "كميات وإجمالي السلة، والدفع كاش أو فيزا أو محفظة أو تقسيط أو آجل، مع اختيار العميل والخصم.",
+        new("cashier-items-3-cart-2", "السلة والدفع", "كميات وإجمالي السلة، والدفع كاش أو فيزا أو محفظة أو تقسيط أو آجل، مع اختيار العميل والخصم.",
             "Cart & payment", "Quantities and the cart total, payment by cash, card, wallet, installments or credit, plus the customer and a discount."),
-        new("dashboard", "لوحة التحكم", "مبيعات وأرباح اليوم وعدد الفواتير وتنبيه المخزون المنخفض وأفضل المنتجات مبيعاً، مع حالة المزامنة.",
+        new("home", "لوحة التحكم", "مبيعات وأرباح اليوم وعدد الفواتير وتنبيه المخزون المنخفض وأفضل المنتجات مبيعاً، مع حالة المزامنة.",
             "Dashboard", "Today's sales and profit, the invoice count, low-stock alerts and the best sellers, plus the sync status."),
         new("products", "المنتجات", "بحث بالاسم أو الباركود، وتصنيفات سريعة، وطباعة الباركود، واستيراد المنتجات من Excel.",
             "Products", "Search by name or barcode, quick category chips, barcode printing and Excel import."),
@@ -129,30 +114,24 @@
             "Customers", "Your customers with who owes and how much, search by name or phone, and Excel import."),
         new("installments", "الأقساط", "خطط الأقساط مع شريط يوضح المدفوع والمتبقي لكل عميل.",
             "Installments", "Installment plans with a bar showing what each customer has paid and what remains."),
-        new("wallets", "المحافظ الإلكترونية", "أرصدة المحافظ وعمولات اليوم وعدد العمليات، مع شحن وسحب وتسويات وقروض.",
+        new("e-wallets", "المحافظ الإلكترونية", "أرصدة المحافظ وعمولات اليوم وعدد العمليات، مع شحن وسحب وتسويات وقروض.",
             "E-wallets", "Wallet balances, today's commission and operations, with top-ups, withdrawals, adjustments and loans."),
-        new("reports", "التقارير", "تقارير المبيعات والأرباح والمخزون والمرتجعات بفترات جاهزة (اليوم، أمس، آخر 7 أيام، هذا الشهر) ومبيعات كل يوم.",
+        new("reports-tab1", "التقارير", "تقارير المبيعات والأرباح والمخزون والمرتجعات بفترات جاهزة (اليوم، أمس، آخر 7 أيام، هذا الشهر) ومبيعات كل يوم.",
             "Reports", "Sales, profit, inventory and returns reports with ready-made periods (today, yesterday, last 7 days, this month) and sales for every day."),
         new("more", "كل الأقسام", "كل أقسام البرنامج في شاشة واحدة: المخزون والمالية والعملاء والفريق، مع المزامنة والإعدادات.",
             "All sections", "Every area of the app on one screen: inventory, finance, customers & team, plus sync and settings."),
     ];
 
-    private string Name(Shot shot, bool mobile) => $"screens/{(mobile ? "mobile" : "desktop")}/{Lang}/{shot.File}";
-
-    private string Original(Shot shot, bool mobile) => Assets[$"images/{Name(shot, mobile)}.png"];
+    private static string Name(Shot shot, bool mobile) => $"{(mobile ? "mobile" : "desktop")}/{shot.File}";
 
     private RenderFragment Pictures(Shot[] shots, bool mobile) => @<text>
         @for (var i = 0; i < shots.Length; i++)
         {
             var shot = shots[i];
-            var now = i == 0 && !mobile;
-            var light = mobile ? Srcset(Name(shot, mobile), 420, 720) : Srcset(Name(shot, mobile), 720, Math.Min(1280, shot.Width), shot.Width);
-            <picture>
-                <source type="image/avif" srcset="@(now ? light : null)" data-srcset="@(now ? null : light)"
-                        sizes="@(mobile ? "320px" : "(min-width: 1220px) 1180px, calc(100vw - 2.5rem)")" />
-                <img class="fx-stage__img @(i == 0 ? "is-active" : null)" src="@(now ? Original(shot, mobile) : null)" data-src="@(now ? null : Original(shot, mobile))"
-                     width="@(mobile ? 1080 : 1920)" height="@(mobile ? 2339 : 1080)" alt="@T(shot.TitleAr, shot.TitleEn)" loading="lazy" />
-            </picture>
+            <ScreenPicture Name="@Name(shot, mobile)" Class="@(i == 0 ? "fx-stage__img is-active" : "fx-stage__img")" Deferred="@(i > 0 || mobile)"
+                           Widths="@(mobile ? [420, 720] : [720, 1440])"
+                           Sizes="@(mobile ? "320px" : "(min-width: 1220px) 1180px, calc(100vw - 2.5rem)")"
+                           Width="@(mobile ? 1080 : 1440)" Height="@(mobile ? 2339 : 819)" Alt="@T(shot.TitleAr, shot.TitleEn)" />
         }
     </text>;
 
@@ -162,12 +141,11 @@
             @for (var i = 0; i < shots.Length; i++)
             {
                 var shot = shots[i];
-                <button type="button" role="tab" class="fx-thumb @(i == 0 ? "is-active" : null)" aria-selected="@(i == 0 ? "true" : "false")"
-                        data-fx-shot="@i" data-text="@T(shot.TextAr, shot.TextEn)" data-full="@Original(shot, mobile)">
-                    <picture>
-                        <source type="image/avif" srcset="@(mobile ? Srcset(Name(shot, mobile), 200, 420) : Srcset(Name(shot, mobile), 320, 720))" sizes="@(mobile ? "92px" : "160px")" />
-                        <img src="@Original(shot, mobile)" alt="" loading="lazy" width="@(mobile ? 117 : 160)" height="@(mobile ? 253 : 90)" />
-                    </picture>
+                var full = mobile ? 720 : 1440;
+                <button type="button" role="tab" class="fx-thumb @(i == 0 ? "is-active" : null)" aria-selected="@(i == 0 ? "true" : "false")" data-fx-shot="@i"
+                        data-text="@T(shot.TextAr, shot.TextEn)" data-full="@ScreenUrl(Name(shot, mobile), "light", full)" data-full-dark="@ScreenUrl(Name(shot, mobile), "dark", full)">
+                    <ScreenPicture Name="@Name(shot, mobile)" Widths="@(mobile ? [200, 420] : [320, 720])" Sizes="@(mobile ? "92px" : "160px")"
+                                   Width="@(mobile ? 117 : 160)" Height="@(mobile ? 253 : 91)" />
                     <span>@T(shot.TitleAr, shot.TitleEn)</span>
                 </button>
             }

@@ -1,0 +1,33 @@
+@namespace SeeCash.Components.Site
+@inherits FxComponentBase
+
+@* A picture of the program in the page's language, light or dark like the page. The dark source follows the system until site.js
+   (or, for the first picture, the script in HeroSection) sets it to the theme the visitor chose, so only one of the two loads. *@
+<picture>
+    <source data-fx-dark media="(prefers-color-scheme: dark)" type="image/avif" srcset="@(Deferred ? null : Dark)" data-srcset="@(Deferred ? Dark : null)" sizes="@Sizes" />
+    <img class="@Class" srcset="@(Deferred ? null : Light)" data-srcset="@(Deferred ? Light : null)" sizes="@Sizes" src="@(Deferred ? null : ScreenUrl(Name, "light", Widths[^1]))"
+         width="@Width" height="@Height" alt="@Alt" loading="@(First ? null : "lazy")" fetchpriority="@(First ? "high" : null)" />
+</picture>
+
+@code {
+    /// <summary>The platform and the file: "desktop/cashier" or "mobile/home".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>One width: the picture is that file, at its own size. More: the browser picks by Sizes.</summary>
+    [Parameter, EditorRequired] public int[] Widths { get; set; } = [];
+    [Parameter] public string? Sizes { get; set; }
+    [Parameter] public int Width { get; set; }
+    [Parameter] public int Height { get; set; }
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The first picture of the page: loads at once.</summary>
+    [Parameter] public bool First { get; set; }
+
+    /// <summary>Waits in data-srcset until site.js asks for it.</summary>
+    [Parameter] public bool Deferred { get; set; }
+
+    private string Light => Set("light");
+    private string Dark => Set("dark");
+
+    private string Set(string theme) => string.Join(", ", Widths.Select(width => ScreenUrl(Name, theme, width) + (Widths.Length > 1 ? $" {width}w" : null)));
+}

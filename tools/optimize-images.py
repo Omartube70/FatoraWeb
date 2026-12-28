@@ -1,12 +1,14 @@
 """Makes the light copies of the site's pictures that the pages load.
 
-Run it after adding or changing a picture in wwwroot/images, and commit what it writes:
+Run it after changing a picture, and commit what it writes:
 
     python tools/optimize-images.py        (needs Pillow 11.3 or newer: pip install pillow)
 
-The originals stay where they are: the gallery opens them when a picture is enlarged, and a browser that can't show AVIF
-gets them. The widths here have to match the ones in the pages (ShowcaseSection, HeroSection and TestimonialsSection).
+The full-size pictures of the program are not in this repository (100 MB): they are in the Screenshots folder beside it,
+Screenshots/{Desktop,Mobile}/{Arabic,English}-{Light,Dark}/NNN-name.png. Every name goes in Components/Site/ScreenCatalog.cs.
+The widths here have to match the ones in the pages (HeroSection, ShowcaseSection, Screens and TestimonialsSection).
 """
+import re
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -17,8 +19,20 @@ IMAGES = Path(__file__).resolve().parent.parent / "wwwroot" / "images"
 # The SeeCash logo at full size: the site's own icons are made from it.
 BRAND = Path(__file__).resolve().parent / "brand"
 
-# Screenshots, by folder. A width larger than the original is written at the original's width.
-SCREENS = {"desktop": (320, 720, 1280, 1920), "mobile": (200, 420, 720)}
+# Pictures of the program: the widths of every one, then the extra ones of the home page's gallery with its pictures.
+# A picture that is smaller than a width keeps its own size, under that width's name.
+SCREENSHOTS = IMAGES.parents[2] / "Screenshots"
+SCREENS = {
+    "desktop": ((480, 1440), (320, 720), {
+        "cashier", "dashboard", "products", "add-product", "categories", "invoices", "invoice-details", "installments",
+        "wallet-dashboard", "add-user", "reports-sales"}),
+    "mobile": ((420, 720), (200,), {
+        "cashier-items-2", "cashier-items-3-cart-2", "home", "products", "invoices", "customers", "installments",
+        "e-wallets", "reports-tab1", "more"}),
+}
+
+# Windows with no English texts: not on the site.
+ARABIC_ONLY = {"price-checker-connection"}
 
 # Customers' photos: width / height, then the part to keep (the same object-position as in TestimonialsSection), then the widths.
 PHOTOS = {
@@ -40,10 +54,36 @@ def save_avif(image, path, quality):
     image.save(path, quality=quality, subsampling="4:4:4", speed=6, max_threads=1)
 
 
-def screen(path, widths):
-    image = Image.open(path).convert("RGB")
-    for width in {min(width, image.width) for width in widths}:
-        save_avif(shrink(image, width), path.with_name(f"{path.stem}-{width}.avif"), 65 if width <= 720 else 70)
+def is_new(copy, original):
+    """Making all of them takes ten minutes, so a copy newer than its picture is kept."""
+    return copy.exists() and copy.stat().st_mtime >= original.stat().st_mtime
+
+
+def screens():
+    """Every (picture, where its copies go, their widths). A picture that one of the four sets lacks is left out of all."""
+    for platform, (widths, extra, home) in SCREENS.items():
+        sets = {
+            ({"Arabic": "ar", "English": "en"}[lang], theme.lower()): {re.sub(r"^\d+-", "", path.stem): path for path in folder.glob("*.png")}
+            for lang in ("Arabic", "English") for theme in ("Light", "Dark")
+            if (folder := SCREENSHOTS / platform.capitalize() / f"{lang}-{theme}").is_dir()
+        }
+        for (lang, theme), pictures in sets.items():
+            for name in sorted(set.intersection(*map(set, sets.values())) - ARABIC_ONLY):
+                yield pictures[name], IMAGES / "screens" / platform / lang / theme / name, widths + (extra if name in home else ())
+
+
+def screen(path, target, widths):
+    widths = [width for width in widths if not is_new(target.with_name(f"{target.name}-{width}.avif"), path)]
+    if not widths:
+        return
+    image = Image.open(path)
+    if image.mode == "RGBA":  # rounded corners stay see-through
+        image = image if image.getextrema()[3][0] < 255 else image.convert("RGB")
+    else:
+        image = image.convert("RGB")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    for width in widths:
+        save_avif(shrink(image, min(width, image.width)), target.with_name(f"{target.name}-{width}.avif"), 60 if width <= 720 else 62)
 
 
 def photo(name, ratio, x, y, widths):
@@ -68,7 +108,7 @@ def logo():
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as pool:
-        jobs = [pool.submit(screen, path, widths) for folder, widths in SCREENS.items() for path in sorted((IMAGES / "screens" / folder).glob("*/*.png"))]
+        jobs = [pool.submit(screen, *job) for job in screens()]
         jobs += [pool.submit(photo, name, *options) for name, options in PHOTOS.items()]
         jobs.append(pool.submit(logo))
         for job in jobs:

@@ -41,6 +41,7 @@
                 var content = next.querySelector('.fx');
                 if (!content) throw new Error('Not a page of this site');
 
+                paintPictures(content, root.getAttribute('data-theme'));
                 var open = openWidgets();
                 layOutAll();
                 root.classList.add('fx-swapped');
@@ -81,8 +82,14 @@
 
     // ---- theme
 
+    // Pictures of the program come light and dark: the page loads the one of its theme.
+    function paintPictures(page, theme) {
+        page.querySelectorAll('source[data-fx-dark]').forEach(function (dark) { dark.media = theme === 'dark' ? 'all' : 'not all'; });
+    }
+
     function applyTheme(theme) {
         root.setAttribute('data-theme', theme);
+        paintPictures(document, theme);
         try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* private mode: the choice just isn't remembered */ }
 
         var metas = document.querySelectorAll('meta[name="theme-color"]');
@@ -166,7 +173,7 @@
         if (section) section.scrollIntoView({ behavior: behavior, block: 'start' });
         else window.scrollTo({ top: 0, behavior: behavior });
 
-        try { history.replaceState(null, '', section ? '#' + id : location.pathname + location.search); } catch (err) { /* ignore */ }
+        try { history.replaceState(null, '', location.pathname + location.search + (section ? '#' + id : '')); } catch (err) { /* ignore */ }
 
         if (link.closest('.fx-nav__menu')) setMenu(false);
     }, true);
@@ -178,8 +185,8 @@
         // In Arabic the "forward" direction is leftwards, so the arrow keys follow the reading direction.
         var rtl = root.getAttribute('dir') === 'rtl';
         if (e.key === 'Escape') closeLightbox();
-        else if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) showShot(gallery.set, gallery.index + 1);
-        else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) showShot(gallery.set, gallery.index - 1);
+        else if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) step(1);
+        else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) step(-1);
     });
 
     window.addEventListener('resize', function () {
@@ -344,11 +351,11 @@
 
     function loadPictures(pictures) {
         pictures.forEach(function (img) {
-            if (!img.hasAttribute('data-src')) return;
-            var light = img.previousElementSibling;
-            light.srcset = light.getAttribute('data-srcset');
-            img.src = img.getAttribute('data-src');
-            img.removeAttribute('data-src');
+            if (!img.hasAttribute('data-srcset')) return;
+            [img.previousElementSibling, img].forEach(function (el) {
+                el.srcset = el.getAttribute('data-srcset');
+                el.removeAttribute('data-srcset');
+            });
         });
     }
 
@@ -418,23 +425,45 @@
         var img = box.querySelector('img');
         box.classList.toggle('fx-lightbox--phone', mobile);
         box.setAttribute('aria-label', title);
-        img.src = thumb.getAttribute('data-full');
+        img.src = thumb.getAttribute(root.getAttribute('data-theme') === 'dark' ? 'data-full-dark' : 'data-full');
         img.alt = title;
         box.querySelector('strong').textContent = title;
         box.querySelector('figcaption span').textContent = thumb.getAttribute('data-text');
     }
 
-    function openLightbox() {
+    function openLightbox(thumb, mobile) {
         layOutAll();
-        var section = document.getElementById('gallery');
-        section.appendChild(section.querySelector('[data-fx-lightbox]').content.cloneNode(true));
-        fillLightbox(section.querySelector('[data-fx-set="' + gallery.set + '"] [data-fx-shot].is-active'), gallery.set === 'mobile');
-        section.querySelector('.fx-lightbox').focus();
+        var template = document.querySelector('[data-fx-lightbox]');
+        template.parentElement.appendChild(template.content.cloneNode(true));
+        fillLightbox(thumb, mobile);
+        document.querySelector('.fx-lightbox').focus();
     }
 
     function closeLightbox() {
         document.querySelector('.fx-lightbox').remove();
-        document.querySelector('[data-fx-zoom]').focus({ preventScroll: true });
+        (screens.shown || document.querySelector('[data-fx-zoom]')).focus();
+    }
+
+    // ---- the page of all the screens (/screens)
+
+    var screens = { set: 'desktop', shown: null };
+
+    function showScreens(set) {
+        screens.set = set;
+        document.querySelectorAll('.fx-screens [data-fx-set]').forEach(function (el) { el.hidden = el.getAttribute('data-fx-set') !== set; });
+        document.querySelector('.fx-seg').classList.toggle('is-mobile', set === 'mobile');
+        select(document.querySelectorAll('[data-fx-screens]'), function (b) { return b.getAttribute('data-fx-screens') === set; }, 'aria-selected');
+    }
+
+    function step(by) {
+        if (!screens.shown) {
+            showShot(gallery.set, gallery.index + by);
+            return;
+        }
+
+        var all = Array.from(document.querySelectorAll('[data-fx-set="' + screens.set + '"] [data-fx-screen]'));
+        screens.shown = all[(all.indexOf(screens.shown) + by + all.length) % all.length];
+        fillLightbox(screens.shown, screens.set === 'mobile');
     }
 
     // ---- videos
@@ -482,9 +511,14 @@
         } else if ((button = target.closest('[data-fx-shot]'))) {
             showShot(gallery.set, Number(button.getAttribute('data-fx-shot')));
         } else if ((button = target.closest('[data-fx-step]'))) {
-            showShot(gallery.set, gallery.index + Number(button.getAttribute('data-fx-step')));
+            step(Number(button.getAttribute('data-fx-step')));
         } else if (target.closest('[data-fx-zoom]')) {
-            openLightbox();
+            openLightbox(document.querySelector('#gallery [data-fx-set="' + gallery.set + '"] [data-fx-shot].is-active'), gallery.set === 'mobile');
+        } else if ((button = target.closest('[data-fx-screens]'))) {
+            showScreens(button.getAttribute('data-fx-screens'));
+        } else if ((button = target.closest('[data-fx-screen]'))) {
+            screens.shown = button;
+            openLightbox(button, screens.set === 'mobile');
         } else if (target.closest('.fx-lightbox') && !target.closest('.fx-lightbox__fig')) {
             closeLightbox();
         } else if (target.closest('[data-fx-play]')) {
@@ -504,6 +538,8 @@
     }
 
     function reopenWidgets(open) {
+        screens.shown = null;
+        if (document.querySelector('.fx-screens')) showScreens(screens.set);
         if (!document.getElementById('gallery')) return;
         if (gallery.set !== 'desktop' || gallery.index) showShot(gallery.set, gallery.index);
         openQuestion(open.question && document.getElementById(open.question));
@@ -548,6 +584,7 @@
 
     // ---- start
 
+    paintPictures(document, root.getAttribute('data-theme'));
     scan();
 
     // Tells App.razor's inline script that everything above works in this browser; otherwise it shows the reveal-on-scroll

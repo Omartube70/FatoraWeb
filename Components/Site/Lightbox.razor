@@ -1,0 +1,24 @@
+@namespace SeeCash.Components.Site
+@inherits FxComponentBase
+
+@* The enlarged picture: site.js puts a copy of this on the page while it is open. *@
+<template data-fx-lightbox>
+    <div class="fx-lightbox" role="dialog" aria-modal="true" tabindex="-1">
+        <button type="button" class="fx-lightbox__close" data-fx-close aria-label="@T("إغلاق", "Close")">
+            <FxIcon Path="@Icons.Material.Filled.Close" />
+        </button>
+        <button type="button" class="fx-lightbox__nav fx-lightbox__nav--prev" data-fx-step="-1" aria-label="@T("السابق", "Previous")">
+            <FxIcon Path="@Icons.Material.Filled.ChevronLeft" Class="fx-flip" />
+        </button>
+        <figure class="fx-lightbox__fig">
+            <img alt="" />
+            <figcaption>
+                <strong></strong>
+                <span></span>
+            </figcaption>
+        </figure>
+        <button type="button" class="fx-lightbox__nav fx-lightbox__nav--next" data-fx-step="1" aria-label="@T("التالي", "Next")">
+            <FxIcon Path="@Icons.Material.Filled.ChevronRight" Class="fx-flip" />
+        </button>
+    </div>
+</template>
