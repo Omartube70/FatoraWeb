@@ -1,0 +1,255 @@
+@namespace SeeCash.Components.Store
+@using SeeCash.Services.Store
+@inherits StoreComponentBase
+@inject StoreSiteService Site
+@* The skeleton: store-panel.js fills it through /my-store/api. Product names are only ever written as text, never as HTML. *@
+<StoreDocument Lang="@Lang" Title="@T("موقع محلك", "Your shop's website")" Panel="true">
+    <header class="st-head">
+        <div class="st-wrap st-head__row">
+            <div class="st-brand__name">
+                <h1 data-sp-shop>@T("موقع محلك", "Your shop's website")</h1>
+            </div>
+            <div class="st-tools">
+                <StoreTools Lang="@Lang" />
+                <button type="button" class="st-tool" data-sp-sign-out>@T("خروج", "Sign out")</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="st-wrap st-main" data-sp-panel data-api="@Site.ApiUrl" aria-busy="true">
+        <p class="sp-loading" data-sp-loading>@T("لحظة…", "One moment…")</p>
+
+        <div data-sp-body hidden>
+            <section class="sp-card sp-status">
+                <div class="sp-status__row">
+                    <strong data-sp-state></strong>
+                    <button type="button" class="st-btn" data-sp-toggle></button>
+                </div>
+                <div class="sp-link">
+                    <span>@T("لينك القطاعي", "Retail link")</span>
+                    <code dir="ltr" data-sp-retail></code>
+                    <div>
+                        <button type="button" class="st-tool" data-sp-copy="retail">@T("انسخ", "Copy")</button>
+                        <a class="st-tool" data-sp-visit="retail" target="_blank" rel="noopener">@T("افتح", "Open")</a>
+                    </div>
+                </div>
+                <div class="sp-link" data-sp-wholesale-row>
+                    <span>@T("لينك الجملة", "Wholesale link")</span>
+                    <code dir="ltr" data-sp-wholesale></code>
+                    <div>
+                        <button type="button" class="st-tool" data-sp-copy="wholesale">@T("انسخ", "Copy")</button>
+                        <a class="st-tool" data-sp-visit="wholesale" target="_blank" rel="noopener">@T("افتح", "Open")</a>
+                        <button type="button" class="st-tool" data-sp-new-link>@T("لينك جديد", "New link")</button>
+                    </div>
+                    <small>@T("الرقم السري:", "PIN:") <b dir="ltr" data-sp-pin></b></small>
+                </div>
+                <small class="st-note" data-sp-last></small>
+            </section>
+
+            <section class="sp-card sp-start" data-sp-start hidden>
+                <h2>@T("ابدأ من منتجات الكاشير", "Start with the cashier's products")</h2>
+                <p>@T("هتيجي بأساميها وأسعارها وصورها، وبعدها غيّر على الموقع براحتك: الكاشير مش هيتأثر.", "They come with their names, prices and pictures. Change them here as you like: the cashier is not affected.")</p>
+                <button type="button" class="st-btn" data-sp-import></button>
+            </section>
+
+            <section class="sp-card sp-start" data-sp-no-sync hidden>
+                <h2>@T("مفيش منتجات وصلت من الكاشير", "Nothing has arrived from the cashier")</h2>
+                <p>@T("عشان منتجات الكاشير تيجي هنا، شغّل المزامنة من برنامج الكمبيوتر على سيرفر سيكاش. ولو مش عايز، ضيف المنتجات من هنا بإيدك.", "To bring them here, turn on sync with the SeeCash server in the computer program. Or add products here by hand.")</p>
+            </section>
+
+            <nav class="sp-tabs">
+                <button type="button" data-sp-tab="products" aria-current="true">@T("المنتجات", "Products")</button>
+                <button type="button" data-sp-tab="settings">@T("الإعدادات", "Settings")</button>
+            </nav>
+
+            <section data-sp-section="products">
+                <div class="sp-actions">
+                    <button type="button" class="st-btn" data-sp-new>@T("+ منتج جديد", "+ New product")</button>
+                    <button type="button" class="st-tool" data-sp-prices>@T("غيّر الأسعار بنسبة", "Change prices by a percentage")</button>
+                </div>
+
+                <div class="st-chips sp-views" data-sp-views>
+                    <button type="button" data-view="site">@T("على الموقع", "On the website") <b></b></button>
+                    <button type="button" data-view="new">@T("لسه في الكاشير", "Only in the cashier") <b></b></button>
+                    <button type="button" data-view="removed">@T("اتشالت", "Taken off") <b></b></button>
+                    <button type="button" data-view="out">@T("غير متوفرة", "Not available") <b></b></button>
+                    <button type="button" data-view="custom">@T("أسعار خاصة", "Special prices")</button>
+                    <button type="button" data-view="stopped">@T("موقوفة في الكاشير", "Stopped at the cashier") <b></b></button>
+                </div>
+
+                <div class="sp-filter">
+                    <input class="st-input" type="search" data-sp-search placeholder="@T("دوّر بالاسم أو الباركود…", "Search by name or barcode…")" aria-label="@T("بحث", "Search")" />
+                    <select class="st-input" data-sp-category aria-label="@T("التصنيف", "Category")"></select>
+                </div>
+
+                <div class="sp-bulk">
+                    <label><input type="checkbox" data-sp-all /> @T("علّم على الصفحة", "Select this page")</label>
+                    <span data-sp-selected></span>
+                    <div data-sp-bulk hidden>
+                        <button type="button" class="st-tool" data-bulk="add">@T("ضيف للموقع", "Add")</button>
+                        <button type="button" class="st-tool" data-bulk="restore">@T("رجّع", "Bring back")</button>
+                        <button type="button" class="st-tool" data-bulk="out">@T("خليها غير متوفرة", "Not available")</button>
+                        <button type="button" class="st-tool" data-bulk="in">@T("حسب المخزون", "By the stock")</button>
+                        <button type="button" class="st-tool sp-bad" data-bulk="remove">@T("شيل من الموقع", "Take off")</button>
+                    </div>
+                    <button type="button" class="st-tool" data-sp-every hidden></button>
+                </div>
+
+                <ul class="sp-list" data-sp-list></ul>
+                <nav class="st-pages" data-sp-pages hidden>
+                    <button type="button" class="st-tool" data-page="-1">@T("السابق", "Previous")</button>
+                    <span></span>
+                    <button type="button" class="st-tool" data-page="1">@T("التالي", "Next")</button>
+                </nav>
+            </section>
+
+            <section data-sp-section="settings" hidden>
+                <form data-sp-settings class="sp-settings">
+                    <fieldset class="sp-card">
+                        <legend>@T("المحل", "The shop")</legend>
+                        <div class="sp-logo">
+                            <img data-sp-logo alt="" width="72" height="72" hidden />
+                            <label class="st-tool">@T("اختار اللوجو", "Choose the logo")<input type="file" accept="image/*" data-sp-logo-file class="sp-file" /></label>
+                            <button type="button" class="st-tool" data-sp-logo-off>@T("من غير لوجو", "No logo")</button>
+                        </div>
+                        <label class="sp-field">@T("اسم المحل", "Shop name")<input class="st-input" name="name" maxlength="100" required /></label>
+                        <label class="sp-field">@T("اللينك", "Address")
+                            <span class="sp-slug" dir="ltr"><span>see-cash.com/</span><input class="st-input" name="slug" maxlength="60" required autocapitalize="none" spellcheck="false" /></span>
+                            <small>@T("حروف إنجليزي صغيرة وأرقام، زي zamzamstore", "Small English letters and digits, like zamzamstore")</small>
+                        </label>
+                        <label class="sp-field">@T("نبذة عن المحل", "About the shop")<textarea class="st-input" name="about" rows="2" maxlength="500"></textarea></label>
+                        <div class="sp-two">
+                            <label class="sp-field">@T("رقم الواتساب", "WhatsApp number")<input class="st-input" name="whatsApp" inputmode="tel" maxlength="25" dir="ltr" /></label>
+                            <label class="sp-field">@T("تليفون يظهر للزباين", "Phone shown to customers")<input class="st-input" name="phone" inputmode="tel" maxlength="30" dir="ltr" /></label>
+                        </div>
+                        <div class="sp-two">
+                            <label class="sp-field">@T("العنوان", "Street address")<input class="st-input" name="address" maxlength="300" /></label>
+                            <label class="sp-field">@T("العملة", "Currency")<input class="st-input" name="currency" maxlength="10" /></label>
+                        </div>
+                        <label class="sp-switch"><input type="checkbox" name="ordersEnabled" />
+                            <span><b>@T("استقبال طلبات على الواتساب", "Take orders on WhatsApp")</b>
+                            <small>@T("الزبون يختار ويبعتلك الطلب. لو مقفول، الموقع يعرض الأسعار بس.", "Customers choose and send you the order. Off = the website only shows prices.")</small></span></label>
+                    </fieldset>
+
+                    <fieldset class="sp-card">
+                        <legend>@T("المزامنة مع الكاشير", "Following the cashier")</legend>
+                        <label class="sp-switch"><input type="checkbox" name="syncPrices" />
+                            <span><b>@T("الأسعار", "Prices")</b>
+                            <small>@T("سعر الموقع يتغير مع سعر الكاشير. السعر اللي تغيّره بإيدك يفضل زي ما هو.", "The website's price changes with the cashier's. A price you changed by hand stays.")</small></span></label>
+                        <label class="sp-switch"><input type="checkbox" name="syncStock" />
+                            <span><b>@T("المخزون", "Stock")</b>
+                            <small>@T("المنتج اللي يخلص يظهر «غير متوفر» لوحده. الكمية نفسها مش بتظهر للزباين.", "A product that runs out shows as out of stock by itself. Customers never see the quantity.")</small></span></label>
+                        <label class="sp-switch"><input type="checkbox" name="autoAdd" />
+                            <span><b>@T("المنتجات الجديدة", "New products")</b>
+                            <small>@T("أي منتج جديد في الكاشير ينزل على الموقع لوحده، بعد أول مرة تجيب المنتجات.", "A new cashier product goes on the website by itself, once you have brought the products the first time.")</small></span></label>
+                        <p class="st-note">@T("التغيير بيوصل في حوالي 20 ثانية طول ما كمبيوتر الكاشير شغال وعليه نت.", "Changes arrive in about 20 seconds while the cashier's computer is on and online.")</p>
+                        <div class="sp-two" data-sp-levels>
+                            <label class="sp-field">@T("سعر القطاعي من", "Retail price from")<select class="st-input" name="retailLevel"></select><small data-sp-used="retail"></small></label>
+                            <label class="sp-field">@T("سعر الجملة من", "Wholesale price from")<select class="st-input" name="wholesaleLevel"></select><small data-sp-used="wholesale"></small></label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="sp-card">
+                        <legend>@T("أسعار الجملة", "Wholesale prices")</legend>
+                        <label class="sp-switch"><input type="checkbox" name="wholesaleEnabled" />
+                            <span><b>@T("لينك الجملة شغال", "The wholesale link is on")</b>
+                            <small>@T("لينك سري ومعاه رقم سري. اللي معاه لينك القطاعي مش بيعرف إن فيه جملة.", "A secret link with a PIN. People with the retail link never learn that it exists.")</small></span></label>
+                        <label class="sp-field">@T("الرقم السري", "PIN")<input class="st-input" name="wholesalePin" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" />
+                            <small>@T("لو غيّرته، كل اللي دخلوا قبل كده هيتطلب منهم الجديد.", "If you change it, everybody has to type the new one.")</small></label>
+                    </fieldset>
+
+                    <div class="sp-save"><button class="st-btn">@T("احفظ الإعدادات", "Save the settings")</button></div>
+                </form>
+
+                <section class="sp-card">
+                    <h2>@T("أسماء التصنيفات على الموقع", "Category names on the website")</h2>
+                    <ul class="sp-categories" data-sp-categories></ul>
+                    <form class="sp-inline" data-sp-add-category>
+                        <input class="st-input" name="name" maxlength="100" required placeholder="@T("تصنيف جديد", "New category")" aria-label="@T("تصنيف جديد", "New category")" />
+                        <button class="st-tool">@T("ضيف", "Add")</button>
+                    </form>
+                </section>
+
+                <button type="button" class="st-tool" data-sp-everywhere>@T("اخرج من كل الأجهزة", "Sign out on every device")</button>
+            </section>
+        </div>
+    </main>
+
+    <dialog class="st-sheet sp-dialog" data-sp-product aria-labelledby="sp-product-title">
+        <form>
+            <header>
+                <h2 id="sp-product-title"></h2>
+                <button type="button" class="st-tool" data-sp-close>@T("قفل", "Close")</button>
+            </header>
+            <div class="sp-logo">
+                <img data-sp-picture alt="" width="96" height="96" hidden />
+                <label class="st-tool">@T("اختار صورة", "Choose a picture")<input type="file" accept="image/*" data-sp-picture-file class="sp-file" /></label>
+                <button type="button" class="st-tool" data-sp-picture-off>@T("من غير صورة", "No picture")</button>
+                <button type="button" class="st-tool" data-sp-picture-cashier>@T("صورة الكاشير", "The cashier's picture")</button>
+            </div>
+            <label class="sp-field">@T("الاسم", "Name")<input class="st-input" name="name" maxlength="200" required dir="auto" /><small data-sp-cashier-name></small></label>
+            <label class="sp-field">@T("التصنيف", "Category")<select class="st-input" name="category"></select></label>
+            <label class="sp-field">@T("وصف قصير", "Short description")<textarea class="st-input" name="details" rows="2" maxlength="500" dir="auto"></textarea></label>
+            <label class="sp-field">@T("التوفر", "Availability")
+                <select class="st-input" name="availability">
+                    <option value="0">@T("حسب المخزون", "By the stock")</option>
+                    <option value="1">@T("متوفر دايمًا", "Always available")</option>
+                    <option value="2">@T("غير متوفر", "Not available")</option>
+                </select>
+            </label>
+            <div class="sp-units" data-sp-units></div>
+            <button type="button" class="st-tool" data-sp-add-unit>@T("+ وحدة تانية (كرتونة، دستة…)", "+ Another unit (carton, dozen…)")</button>
+            <p class="st-note">@T("اكتب 0 لو عايز الزبون يسأل عن السعر.", "Type 0 to have customers ask for the price.")</p>
+            <p class="st-error" role="alert" data-sp-problem hidden></p>
+            <button class="st-btn">@T("احفظ", "Save")</button>
+        </form>
+    </dialog>
+
+    <template id="sp-unit">
+        <fieldset class="sp-unit">
+            <legend></legend>
+            <div class="sp-two" data-own>
+                <label class="sp-field">@T("الوحدة", "Unit")<input class="st-input" data-u="name" maxlength="50" placeholder="@T("قطعة", "Piece")" /></label>
+                <label class="sp-field">@T("فيها كام قطعة", "Pieces in it")<input class="st-input" data-u="factor" inputmode="decimal" value="1" dir="ltr" /></label>
+            </div>
+            <div class="sp-two">
+                <label class="sp-field">@T("سعر القطاعي", "Retail price")<input class="st-input" data-u="retail" inputmode="decimal" dir="ltr" autocomplete="off" />
+                    <button type="button" class="sp-reset" data-reset="retail">@T("ارجع لسعر الكاشير", "Back to the cashier's price")</button></label>
+                <label class="sp-field">@T("سعر الجملة", "Wholesale price")<input class="st-input" data-u="wholesale" inputmode="decimal" dir="ltr" autocomplete="off" />
+                    <button type="button" class="sp-reset" data-reset="wholesale">@T("ارجع لسعر الكاشير", "Back to the cashier's price")</button></label>
+            </div>
+            <button type="button" class="st-tool sp-bad" data-unit-off>@T("شيل الوحدة", "Remove this unit")</button>
+        </fieldset>
+    </template>
+
+    <dialog class="st-sheet sp-dialog" data-sp-percent aria-labelledby="sp-percent-title">
+        <form>
+            <header>
+                <h2 id="sp-percent-title">@T("تغيير الأسعار على الموقع", "Change the prices on the website")</h2>
+                <button type="button" class="st-tool" data-sp-close>@T("قفل", "Close")</button>
+            </header>
+            <p class="st-note">@T("الكاشير مش بيتأثر. الأسعار اللي هتتغير هنا تبقى «سعر خاص» ومتتحركش مع الكاشير لحد ما ترجّعها.", "The cashier is not affected. The changed prices become special prices and stop following the cashier until you reset them.")</p>
+            <label class="sp-field">@T("النسبة % (سالب = تخفيض)", "Percentage % (minus = lower)")<input class="st-input" name="percent" inputmode="text" dir="ltr" placeholder="5" required /></label>
+            <label class="sp-field">@T("على", "For")<select class="st-input" name="category"></select></label>
+            <div class="sp-two">
+                <label class="sp-switch"><input type="checkbox" name="retail" checked /><span><b>@T("سعر القطاعي", "Retail prices")</b></span></label>
+                <label class="sp-switch"><input type="checkbox" name="wholesale" /><span><b>@T("سعر الجملة", "Wholesale prices")</b></span></label>
+            </div>
+            <label class="sp-field">@T("التقريب", "Rounding")
+                <select class="st-input" name="roundTo">
+                    <option value="0.01">@T("من غير تقريب", "None")</option>
+                    <option value="0.25">@T("لأقرب ربع", "To the nearest 0.25")</option>
+                    <option value="0.5">@T("لأقرب نص", "To the nearest 0.5")</option>
+                    <option value="1" selected>@T("لأقرب واحد", "To the nearest 1")</option>
+                    <option value="5">@T("لأقرب 5", "To the nearest 5")</option>
+                </select>
+            </label>
+            <p class="st-error" role="alert" data-sp-problem hidden></p>
+            <button class="st-btn">@T("غيّر الأسعار", "Change the prices")</button>
+            <button type="button" class="st-tool" data-sp-reset-all>@T("رجّع كل الأسعار لسعر الكاشير", "Put every price back to the cashier's")</button>
+        </form>
+    </dialog>
+
+    <div class="sp-toast" role="status" data-sp-toast hidden></div>
+    <script type="application/json" id="sp-words">@StoreWords.Json(Ar)</script>
+</StoreDocument>

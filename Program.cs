@@ -7,6 +7,7 @@ using SeeCash.Services.Api;
 using SeeCash.Services.Auth;
 using SeeCash.Services.Formatting;
 using SeeCash.Services.Downloads;
+using SeeCash.Services.Store;
 using SeeCash.Services.Styles;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -39,6 +40,17 @@ builder.Services
         options.AccessDeniedPath = AdminAuthConstants.AccessDeniedPath;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+    })
+    // The shop owners' sign-in to the panel of their own website (/my-store): a cookie of its own that opens nothing in /admin.
+    .AddCookie(StoreEndpoints.Scheme, options =>
+    {
+        options.Cookie.Name = "SeeCash.Store.Auth";
+        options.Cookie.Path = StoreEndpoints.PanelPath;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = false;
     });
 builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery();
@@ -108,6 +120,15 @@ builder.Services.AddHttpClient<SyncAdminService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
 });
+
+// The shops' websites (/{address} and /my-store)
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient(nameof(StoreSiteService), client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(60);   // the first import of a big shop takes a while
+});
+builder.Services.AddSingleton<StoreSiteService>();
 
 // GitHub releases (the public site's desktop download links follow the newest release)
 builder.Services.AddHttpClient(nameof(DesktopReleaseService), client =>
@@ -179,5 +200,7 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.MapAdminAuthEndpoints();
+
+app.MapStoreEndpoints();
 
 app.Run();

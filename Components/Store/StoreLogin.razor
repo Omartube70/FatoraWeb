@@ -1,0 +1,32 @@
+@namespace SeeCash.Components.Store
+@using SeeCash.Services.Store
+@inherits StoreComponentBase
+@inject StoreSiteService Site
+<StoreDocument Lang="@Lang" Title="@T("موقع محلك", "Your shop's website")" Panel="true">
+    <main class="st-center">
+        <div class="st-box" data-sp-login data-api="@Site.ApiUrl">
+            <StoreTools Lang="@Lang" />
+            <h1>@T("موقع محلك", "Your shop's website")</h1>
+            <p>@T("منتجات محلك وأسعارها على لينك باسم المحل، وإنت بتتحكم فيها من هنا.", "Your products and prices on a link with your shop's name, controlled from here.")</p>
+
+            <form data-sp-email>
+                <label class="sp-field">@T("الإيميل المسجل بيه البرنامج", "The e-mail your program is registered with")
+                    <input class="st-input" type="email" name="email" required maxlength="255" autocomplete="email" dir="ltr" autofocus />
+                </label>
+                <button class="st-btn">@T("ابعتلي الكود", "Send me the code")</button>
+            </form>
+
+            <form data-sp-code hidden>
+                <p>@T("لو الإيميل مسجل عندنا، هيوصلك عليه كود. بص في الرسائل غير المرغوب فيها كمان.", "If this e-mail is registered with us, a code is on its way. Check the spam folder too.")</p>
+                <label class="sp-field">@T("الكود", "The code")
+                    <input class="st-input st-input--code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required dir="ltr" />
+                </label>
+                <button class="st-btn">@T("دخول", "Sign in")</button>
+                <button type="button" class="st-tool" data-sp-back>@T("غيّر الإيميل أو ابعت كود تاني", "Change the e-mail or send another code")</button>
+            </form>
+
+            <p class="st-error" role="alert" data-sp-error hidden></p>
+        </div>
+    </main>
+    <script type="application/json" id="sp-words">@StoreWords.Json(Ar)</script>
+</StoreDocument>

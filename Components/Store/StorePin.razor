@@ -1,0 +1,31 @@
+@namespace SeeCash.Components.Store
+@using SeeCash.Services.Store
+@inherits StoreComponentBase
+<StoreDocument Lang="@Lang" Title="@T("أسعار الجملة", "Wholesale prices")">
+    <main class="st-center">
+        <form class="st-box" method="post">
+            <StoreTools Lang="@Lang" />
+            <h1>@T("أسعار الجملة", "Wholesale prices")</h1>
+            <p>@T("اكتب الرقم السري اللي خدته من المحل.", "Type the PIN you got from the shop.")</p>
+            <input class="st-input st-input--code" name="pin" inputmode="numeric" autocomplete="off" maxlength="12" required autofocus dir="ltr"
+                   aria-label="@T("الرقم السري", "PIN")" />
+            @if (Error != null)
+            {
+                <p class="st-error" role="alert">@Error</p>
+            }
+            <button class="st-btn">@T("دخول", "Open")</button>
+        </form>
+    </main>
+</StoreDocument>
+
+@code {
+    [Parameter] public StoreAnswer Answer { get; set; } = StoreAnswer.PinRequired;
+
+    private string? Error => Answer switch
+    {
+        StoreAnswer.PinRequired => null,
+        StoreAnswer.WrongPin => T("الرقم السري غلط.", "The PIN is not correct."),
+        StoreAnswer.TooManyAttempts => T("محاولات كتير غلط. جرّب تاني بعد ربع ساعة.", "Too many wrong tries. Try again in 15 minutes."),
+        _ => T("حصلت مشكلة. جرّب تاني بعد دقيقة.", "Something went wrong. Try again in a minute.")
+    };
+}

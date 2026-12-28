@@ -1,0 +1,8 @@
+@namespace SeeCash.Components.Store
+@inherits StoreComponentBase
+<div class="st-tools">
+    <button type="button" class="st-tool" data-st-lang="@(Ar ? "en" : "ar")" lang="@(Ar ? "en" : "ar")">@(Ar ? "English" : "العربية")</button>
+    <button type="button" class="st-tool st-tool--icon" data-st-theme title="@T("الوضع الداكن / الفاتح", "Dark / light")" aria-label="@T("الوضع الداكن / الفاتح", "Dark / light")">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 2v14a7 7 0 0 1 0-14Z" /></svg>
+    </button>
+</div>

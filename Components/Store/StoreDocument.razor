@@ -1,0 +1,68 @@
+@namespace SeeCash.Components.Store
+@* The whole HTML page of a shop's website. Not App.razor: nothing here says SeeCash to a search engine or to the shop's customers. *@
+<!DOCTYPE html>
+<html lang="@Lang" dir="@SiteLanguage.DirectionOf(Lang)">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>@Title</title>
+    @if (Index)
+    {
+        <meta name="description" content="@Description" />
+        <meta property="og:title" content="@Title" />
+        <meta property="og:description" content="@Description" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="@Canonical" />
+        <link rel="canonical" href="@Canonical" />
+        @if (Icon != null)
+        {
+            <meta property="og:image" content="@Icon" />
+        }
+    }
+    else
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    <link rel="icon" href="@(Icon ?? Assets["images/icon-96.png"])" />
+    <meta name="color-scheme" content="light dark" />
+    <SiteFonts />
+    <link rel="stylesheet" href="@Assets["store.css"]" />
+    @if (Panel)
+    {
+        <link rel="stylesheet" href="@Assets["store-panel.css"]" />
+    }
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('fx-theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+    @ChildContent
+    <script src="@Assets["store.js"]" defer></script>
+    @if (Panel)
+    {
+        <script src="@Assets["store-panel.js"]" defer></script>
+    }
+</body>
+</html>
+
+@code {
+    [Parameter, EditorRequired] public string Lang { get; set; } = SiteLanguage.Arabic;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Canonical { get; set; }
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>A page search engines may list.</summary>
+    [Parameter] public bool Index { get; set; }
+
+    /// <summary>The owner's pages.</summary>
+    [Parameter] public bool Panel { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
