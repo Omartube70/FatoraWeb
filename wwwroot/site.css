@@ -2497,6 +2497,17 @@ html[data-theme="dark"] .fx-client__head .fx-tag {
     font-weight: 600;
 }
 
+.fx-client__video {
+    align-self: start;
+    padding: .5rem 1rem;
+    font-size: .88rem;
+}
+
+/* A lone card in the last row stands in the middle. */
+@media (min-width: 1081px) {
+    .fx-tgrid > :last-child:nth-child(3n + 1) { grid-column: 2; }
+}
+
 /* Customers without photos: the name and what they sell. */
 .fx-shops__title {
     margin-block: 2.6rem 1.1rem;
@@ -2506,7 +2517,8 @@ html[data-theme="dark"] .fx-client__head .fx-tag {
 
 .fx-shops {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 380px));
+    justify-content: center;
     gap: 1.25rem;
     margin: 0;
     padding: 0;

@@ -20,11 +20,14 @@
                                      width="1600" height="1100" loading="lazy" />
                             </picture>
                         </div>
-                        <picture>
-                            <source type="image/avif" srcset="@Assets[$"images/clients/{c.Inset}-320.avif"]" />
-                            <img class="fx-client__inset" src="@Assets[$"images/clients/{c.Inset}.jpg"]" alt="@T(c.InsetAltAr, c.InsetAltEn)" style="object-position:@c.InsetPosition"
-                                 width="400" height="500" loading="lazy" />
-                        </picture>
+                        @if (c.Inset is not null)
+                        {
+                            <picture>
+                                <source type="image/avif" srcset="@Assets[$"images/clients/{c.Inset}-320.avif"]" />
+                                <img class="fx-client__inset" src="@Assets[$"images/clients/{c.Inset}.jpg"]" alt="@T(c.InsetAltAr, c.InsetAltEn)" style="object-position:@c.InsetPosition"
+                                     width="400" height="500" loading="lazy" />
+                            </picture>
+                        }
                     </div>
 
                     <div class="fx-client__body">
@@ -43,6 +46,16 @@
                         }
 
                         <figcaption class="fx-client__who">@T(c.WhoAr, c.WhoEn)</figcaption>
+
+                        @if (c.Video is not null)
+                        {
+                            @* TikTok refuses to play these inside another site, so they open there. *@
+                            <a class="fx-btn fx-btn--ghost fx-client__video" href="@SiteInfo.TikTokUrl/video/@c.Video" target="_blank" rel="noopener"
+                               aria-label="@T($"شاهد رأي العميل بالفيديو على تيك توك: {c.NameAr}", $"Watch the customer's video on TikTok: {c.NameEn}")">
+                                <FxIcon Path="@Icons.Material.Filled.PlayArrow" />
+                                @T("شاهد رأيه بالفيديو", "Watch the video")
+                            </a>
+                        }
                     </div>
                 </figure>
             }
@@ -76,7 +89,8 @@
         string NoteAr, string NoteEn,
         string WhoAr, string WhoEn,
         string Main, string MainPosition, string MainAltAr, string MainAltEn,
-        string Inset, string InsetPosition, string InsetAltAr, string InsetAltEn);
+        string? Inset = null, string InsetPosition = "50% 50%", string InsetAltAr = "", string InsetAltEn = "",
+        string? Video = null);
 
     // Customers whose photos haven't come yet: a name and what they sell. With photos they move up to Clients.
     private record Shop(string Tone, string NameAr, string NameEn, string KindAr, string KindEn);
@@ -84,7 +98,6 @@
     private static readonly Shop[] Shops =
     [
         new("sky", "أسواق مكة", "Aswaq Makka", "سوبر ماركت", "Supermarket"),
-        new("rose", "زمزم ستور", "Zamzam Store", "إكسسوارات", "Accessories"),
         new("teal", "سنتر البداية", "Center El Bedaya", "محل تجاري", "Retail shop"),
     ];
 
@@ -98,7 +111,39 @@
             "", "",
             "كريم النجار", "Kareem Elnaggar",
             "naggar-shop", "50% 40%", "واجهة النجار ماركت", "The El Naggar Market storefront",
-            "naggar-system", "50% 35%", "سيكاش يعمل على كاشير النجار ماركت", "SeeCash running at the El Naggar Market counter"),
+            "naggar-system", "50% 35%", "سيكاش يعمل على كاشير النجار ماركت", "SeeCash running at the El Naggar Market counter",
+            Video: "7722545815901736199"),
+
+        new("rose",
+            "زمزم ستور", "Zamzam Store",
+            "إكسسوارات", "Accessories",
+            null, null,
+            "سيكاش يعمل على كاشير زمزم ستور في الموسكي بالعتبة.",
+            "SeeCash running at the Zamzam Store counter in El Mosky, Ataba.",
+            "محمد عبد المنعم", "Mohamed Abdel Moneim",
+            "zamzam-shop", "50% 50%", "داخل محل زمزم ستور للإكسسوارات", "Inside the Zamzam Store accessories shop",
+            "zamzam-system", "50% 50%", "سيكاش يعمل على كاشير زمزم ستور", "SeeCash running at the Zamzam Store counter",
+            Video: "7719295107148664065"),
+
+        new("teal",
+            "مكتب العتبة للملابس", "El Ataba Clothing Office",
+            "ملابس", "Clothing",
+            "سهل في التعامل، وإن شاء الله قريب نكمل باقي أجهزة السيستم، الاسكانر والباقي.",
+            "Easy to use, and God willing we'll soon add the rest of the system's devices: the scanner and the others.",
+            "", "",
+            "حلوان", "Helwan",
+            "ataba-shop", "50% 50%", "لافتة مكتب العتبة للملابس", "The El Ataba Clothing Office sign",
+            Video: "7718522571423059201"),
+
+        new("sky",
+            "تريند ستور", "Trend Store",
+            "ملابس", "Clothing",
+            null, null,
+            "سيكاش يعمل على كاشير تريند ستور.",
+            "SeeCash running at the Trend Store counter.",
+            "أ. إسلام", "Mr. Eslam",
+            "trend-system", "50% 50%", "شاشة الكاشير في تريند ستور", "The cashier screen at Trend Store",
+            Video: "7716691442168499462"),
 
         new("teal",
             "القدس جروب", "Al-Quds Group",
@@ -119,5 +164,14 @@
             "أ. كريم", "Mr. Kareem",
             "prince-shop", "50% 78%", "واجهة مطعم البرنس", "The El Prince Restaurant storefront",
             "ebad-system", "50% 50%", "سيكاش يعمل على كاشير عباد الرحمن ماركت", "SeeCash running at the Ebad El-Rahman Market counter"),
+
+        new("rose",
+            "محل أ. مصطفى", "Mr. Mostafa's shop",
+            "مستحضرات تجميل", "Cosmetics",
+            "أولاً شكراً على الذوق الراقي، إنت محترم.",
+            "First of all, thank you for your good taste. You're a respectable man.",
+            "", "",
+            "يستخدم سيكاش على الموبايل", "Runs SeeCash on the phone",
+            "mostafa-shop", "50% 50%", "أرفف مستحضرات التجميل في محل أ. مصطفى", "The cosmetics shelves in Mr. Mostafa's shop"),
     ];
 }
