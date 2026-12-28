@@ -174,21 +174,32 @@
         </button>
 
         <dialog class="st-sheet" aria-labelledby="st-order">
-            <form method="dialog">
+            <form method="dialog" data-st-order>
                 <header>
                     <h2 id="st-order">@T("طلبك", "Your order")</h2>
-                    <button class="st-tool" value="close">@T("قفل", "Close")</button>
+                    <button class="st-tool" value="close" formnovalidate>@T("قفل", "Close")</button>
                 </header>
                 <ul data-st-lines></ul>
                 <p class="st-sheet__total"><span>@T("الإجمالي", "Total")</span> <b data-st-sum></b></p>
                 <p class="st-note" data-st-unpriced hidden>@T("فيه منتجات من غير سعر، المحل هيقولك سعرها.", "Some products have no price: the shop will tell you.")</p>
-                <label>@T("اسمك", "Your name")<input class="st-input" data-st-field="name" maxlength="80" autocomplete="name" /></label>
-                <label>@T("العنوان", "Address")<input class="st-input" data-st-field="address" maxlength="200" autocomplete="street-address" /></label>
+                <label>@T("اسمك", "Your name")<input class="st-input" data-st-field="name" maxlength="80" autocomplete="name" required /></label>
+                <label>@T("رقم تليفونك", "Your phone number")<input class="st-input" data-st-field="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel" required /></label>
+                <div class="st-choice" role="radiogroup" aria-label="@T("الاستلام", "How you get it")">
+                    <label><input type="radio" name="st-way" value="delivery" checked /> @T("توصيل", "Delivery")</label>
+                    <label><input type="radio" name="st-way" value="pickup" /> @T("هستلم من المحل", "I will collect it")</label>
+                </div>
+                <label data-st-address>@T("العنوان", "Address")<input class="st-input" data-st-field="address" maxlength="200" autocomplete="street-address" required /></label>
                 <label>@T("ملاحظات", "Notes")<textarea class="st-input" data-st-field="note" rows="2" maxlength="300"></textarea></label>
-                <a class="st-btn st-btn--wa" data-st-send target="_blank" rel="noopener">@T("ابعت الطلب على واتساب", "Send the order on WhatsApp")</a>
-                <p class="st-note">@T("هيتفتح واتساب والطلب مكتوب، دوس إرسال هناك. الدفع مع المحل عند الاستلام.", "WhatsApp opens with the order written: press send there. You pay the shop on delivery.")</p>
+                <a class="st-btn st-btn--wa" data-st-send target="_blank" rel="noopener">@T("ابعت الطلب", "Send the order")</a>
+                <p class="st-note">@T("الطلب بيوصل للمحل، وبيتفتح واتساب والطلب مكتوب: دوس إرسال هناك كمان. الدفع مع المحل عند الاستلام، وبياناتك بيستخدمها المحل عشان يجهّز طلبك.", "The shop gets your order, and WhatsApp opens with it written: press send there too. You pay the shop when you get it. The shop uses your details to prepare your order.")</p>
                 <button type="button" class="st-tool" data-st-clear>@T("فضّي الطلب", "Empty the order")</button>
             </form>
+            <div class="st-sent" data-st-sent hidden tabindex="-1">
+                <h2 data-st-sent-title></h2>
+                <p data-st-sent-text></p>
+                <a class="st-btn st-btn--wa" data-st-again target="_blank" rel="noopener">@T("افتح واتساب", "Open WhatsApp")</a>
+                <button type="button" class="st-tool" data-st-done>@T("تمام", "OK")</button>
+            </div>
         </dialog>
 
         <script type="application/json" id="st-words">@Words</script>
@@ -225,6 +236,17 @@
         address = T("العنوان", "Address"),
         note = T("ملاحظات", "Notes"),
         ask = T("السعر من المحل", "price from the shop"),
+        phone = T("التليفون", "Phone"),
+        delivery = T("توصيل", "Delivery"),
+        pickup = T("هيستلم من المحل", "Will collect it"),
+        badPhone = T("اكتب رقم تليفون صح.", "Type a correct phone number."),
+        sending = T("بنبعت طلبك…", "Sending your order…"),
+        sent = T("طلبك وصل المحل ✓", "The shop has your order ✓"),
+        sentText = T("رقم الطلب {0}، والإجمالي {1}. المحل هيكلمك يأكده. لو لسه ما بعتّوش على واتساب، ابعته من هنا.", "Order number {0}, total {1}. The shop will contact you to confirm it. If you have not sent it on WhatsApp yet, do it here."),
+        notSent = T("ابعت الطلب على واتساب", "Send the order on WhatsApp"),
+        notSentText = T("ما قدرناش نسجّل الطلب عند المحل من هنا. ابعته على واتساب عشان يوصل.", "We could not hand the order to the shop from here. Send it on WhatsApp so that it arrives."),
+        changed = T("فيه منتج في طلبك مبقاش متاح", "A product in your order is not available any more"),
+        changedText = T("الطلب ما اتسجلش. راجعه وابعته تاني، أو كمّل مع المحل على واتساب.", "The order was not taken. Look at it and send it again, or go on with the shop on WhatsApp."),
         less = T("قلّل", "Less"),
         more = T("زوّد", "More")
     }));

@@ -65,6 +65,7 @@
 
             <nav class="sp-tabs">
                 <button type="button" data-sp-tab="products" aria-current="true">@T("المنتجات", "Products")</button>
+                <button type="button" data-sp-tab="orders">@T("الطلبات", "Orders") <b class="sp-new" data-sp-new-orders hidden></b></button>
                 <button type="button" data-sp-tab="settings">@T("الإعدادات", "Settings")</button>
             </nav>
 
@@ -109,6 +110,20 @@
                 </nav>
             </section>
 
+            <section data-sp-section="orders" hidden>
+                <div class="st-chips sp-views" data-sp-order-views>
+                    <button type="button" data-orders="open" aria-current="true">@T("مستنية", "Waiting") <b></b></button>
+                    <button type="button" data-orders="done">@T("خلصت", "Finished")</button>
+                </div>
+                <p class="st-note">@T("الطلب بيظهر في الكاشير كمان، وهناك بيتحول لفاتورة. من هنا بتقفله بإيدك من غير فاتورة.", "The order shows at the cashier too, where it becomes an invoice. Here you close it by hand, without an invoice.")</p>
+                <ul class="sp-list sp-orders" data-sp-orders></ul>
+                <nav class="st-pages" data-sp-order-pages hidden>
+                    <button type="button" class="st-tool" data-page="-1">@T("السابق", "Previous")</button>
+                    <span></span>
+                    <button type="button" class="st-tool" data-page="1">@T("التالي", "Next")</button>
+                </nav>
+            </section>
+
             <section data-sp-section="settings" hidden>
                 <form data-sp-settings class="sp-settings">
                     <fieldset class="sp-card">
@@ -133,8 +148,8 @@
                             <label class="sp-field">@T("العملة", "Currency")<input class="st-input" name="currency" maxlength="10" /></label>
                         </div>
                         <label class="sp-switch"><input type="checkbox" name="ordersEnabled" />
-                            <span><b>@T("استقبال طلبات على الواتساب", "Take orders on WhatsApp")</b>
-                            <small>@T("الزبون يختار ويبعتلك الطلب. لو مقفول، الموقع يعرض الأسعار بس.", "Customers choose and send you the order. Off = the website only shows prices.")</small></span></label>
+                            <span><b>@T("استقبال الطلبات", "Take orders")</b>
+                            <small>@T("الزبون يختار ويبعتلك الطلب: على الكاشير وعلى الواتساب. لو مقفول، الموقع يعرض الأسعار بس.", "Customers choose and send you the order: to the cashier and on WhatsApp. Off = the website only shows prices.")</small></span></label>
                     </fieldset>
 
                     <fieldset class="sp-card">

@@ -1,6 +1,6 @@
 /*
  * The shops' websites (Components/Store): language, theme, searching without a full page load, and the basket, which stays in the
- * visitor's browser until they send it to the shop on WhatsApp. The page works as plain links and forms without this file.
+ * visitor's browser until they send it to the shop: to its cashier, and on WhatsApp. The page works as plain links and forms without this file.
  */
 (function () {
     'use strict';
@@ -145,6 +145,7 @@
         line.qty = Math.min(9999, line.qty + step);
         if (line.qty <= 0) basket.lines.splice(basket.lines.indexOf(line), 1);
         basket.at = Date.now();
+        delete basket.order;   // another order than the one that may have been sent
         write(KEY, basket);
         paint();
     }
@@ -200,6 +201,7 @@
     }
 
     function paintSheet() {
+        if (!sent.hidden) return;   // it says what became of the order
         if (!basket.lines.length) { sheet.close(); return; }
         var list = sheet.querySelector('[data-st-lines]');
         list.textContent = '';
@@ -220,6 +222,16 @@
         link();
     }
 
+    var order = sheet.querySelector('[data-st-order]'), sent = sheet.querySelector('[data-st-sent]'), send = sheet.querySelector('[data-st-send]');
+
+    function delivery() { return order.querySelector('[name=st-way]:checked').value === 'delivery'; }
+
+    function paintWay() {
+        var box = sheet.querySelector('[data-st-address]');
+        box.hidden = !delivery();
+        box.querySelector('input').required = delivery();
+    }
+
     function fields() {
         var values = {};
         sheet.querySelectorAll('[data-st-field]').forEach(function (f) { values[f.getAttribute('data-st-field')] = f.value.trim(); });
@@ -238,9 +250,10 @@
         });
         text.push('', words.total + ': ' + money(total()) + ' ' + currency);
         if (who.name) text.push(words.name + ': ' + who.name);
-        if (who.address) text.push(words.address + ': ' + who.address);
+        if (who.phone) text.push(words.phone + ': ' + who.phone);
+        text.push(delivery() ? words.delivery + (who.address ? ': ' + who.address : '') : words.pickup);
         if (who.note) text.push(words.note + ': ' + who.note);
-        sheet.querySelector('[data-st-send]').href = 'https://wa.me/' + shop.getAttribute('data-st-whatsapp') + '?text=' + encodeURIComponent(text.join('\n'));
+        send.href = 'https://wa.me/' + shop.getAttribute('data-st-whatsapp') + '?text=' + encodeURIComponent(text.join('\n'));
     }
 
     // the visitor's name and address, for the next order from any shop on this device
@@ -249,18 +262,94 @@
         var name = f.getAttribute('data-st-field');
         if (name !== 'note' && me[name]) f.value = me[name];
     });
+    if (me.pickup) order.querySelector('[value=pickup]').checked = true;
+    paintWay();
     sheet.addEventListener('input', function () {
         var who = fields();
-        write('st-me', { name: who.name, address: who.address });
+        write('st-me', { name: who.name, phone: who.phone, address: who.address, pickup: !delivery() });
+        paintWay();
+        checkPhone();
         link();
     });
 
-    bar.addEventListener('click', function () { sheet.showModal(); paintSheet(); });
+    function checkPhone() {
+        var field = sheet.querySelector('[data-st-field=phone]');
+        var digits = field.value.replace(/[^0-9\u0660-\u0669]/g, '').length;
+        field.setCustomValidity(!field.value.trim() || (digits >= 7 && digits <= 15) ? '' : words.badPhone);
+    }
+
+    // ---- sending: the tap opens WhatsApp (a phone does that only straight from a tap) and the same tap hands the order to the shop
+
+    function uuid() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        var b = crypto.getRandomValues(new Uint8Array(16));
+        b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+        return Array.prototype.map.call(b, function (x, i) { return (i === 4 || i === 6 || i === 8 || i === 10 ? '-' : '') + (x + 256).toString(16).slice(1); }).join('');
+    }
+
+    function tell(title, text) {
+        order.hidden = true;
+        sent.hidden = false;
+        sent.querySelector('[data-st-sent-title]').textContent = title;
+        sent.querySelector('[data-st-sent-text]').textContent = text;
+        if (!sheet.open) sheet.showModal();
+        sent.focus();
+    }
+
+    // (when it opens, not when it closes: a browser may tell of the closing after it is open again)
+    function fresh() { order.hidden = false; sent.hidden = true; }
+
+    var sending = false;
+    send.addEventListener('click', function (e) {
+        checkPhone();
+        if (sending || !order.reportValidity()) { e.preventDefault(); return; }
+        sending = true;
+        var who = fields();
+        // the same basket sent again (the answer was lost, say) is the same order there
+        if (!basket.order) { basket.order = uuid(); write(KEY, basket); }
+        var mine = basket.order;
+        sent.querySelector('[data-st-again]').href = send.href;
+        sent.querySelector('[data-st-again]').hidden = true;
+        sent.querySelector('[data-st-done]').hidden = true;
+
+        fetch(location.pathname.replace(/\/+$/, '') + '/order', {
+            method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: mine, name: who.name, phone: who.phone, delivery: delivery(), address: delivery() ? who.address : null, note: who.note,
+                lines: basket.lines.map(function (l) { return { id: l.id, unit: l.unit, qty: l.qty, price: l.price }; })
+            })
+        }).then(function (r) { return r.json().then(function (answer) { return r.ok ? answer : Promise.reject(answer.errorCode); }); }).then(function (receipt) {
+            tell(words.sent, words.sentText.replace('{0}', receipt.number).replace('{1}', money(receipt.total) + ' ' + currency));
+            if (basket.order === mine) {
+                basket.lines = [];
+                delete basket.order;
+                write(KEY, basket);
+            }
+        }).catch(function (code) {
+            if (code === 'products_changed') {
+                tell(words.changed, words.changedText);
+                show(location.pathname + location.search, false);
+            }
+            else if (code === 'bad_phone') tell(words.badPhone, words.notSentText);
+            else tell(words.notSent, words.notSentText);
+        }).then(function () {
+            sending = false;
+            sent.querySelector('[data-st-again]').hidden = false;
+            sent.querySelector('[data-st-done]').hidden = false;
+            paint();
+        });
+        // (after the link has done its work: a hidden link opens nothing)
+        setTimeout(function () { if (sending) tell(words.sending, ''); }, 0);
+    });
+    sent.querySelector('[data-st-done]').addEventListener('click', function () { sheet.close(); });
+
+    bar.addEventListener('click', function () { fresh(); sheet.showModal(); paintSheet(); });
     sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
     // Enter in a field is not "close"
     sheet.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
     sheet.querySelector('[data-st-clear]').addEventListener('click', function () {
         basket.lines = [];
+        delete basket.order;
         write(KEY, basket);
         paint();
     });

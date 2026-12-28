@@ -53,6 +53,31 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IConfiguration 
         return await SendAsync<StoreSessionInfo>(request, ct);
     }
 
+    /// <summary>Hands a visitor's order to the shop. Without a receipt, <c>Error</c> is the server's reason; "failed" when it did not answer.</summary>
+    /// <param name="order">As the page wrote it: the server reads it, and the prices are its own.</param>
+    public async Task<(StoreOrderReceipt? Receipt, string? Error)> SendOrderAsync(string slug, string? key, string? pass, Stream order, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Path(slug, key) + "/orders") { Content = new StreamContent(order) };
+        request.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        if (pass != null)
+            request.Headers.TryAddWithoutValidation(PassHeader, pass);
+        try
+        {
+            using var response = await clients.CreateClient(nameof(StoreSiteService)).SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+                return ((await response.Content.ReadFromJsonAsync<ApiResult<StoreOrderReceipt>>(Json, ct))?.Data, "failed");
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return (null, "too_many_orders");
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            return (null, body.RootElement.TryGetProperty("errorCode", out var code) ? code.GetString() ?? "failed" : "failed");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning(ex, "The server did not take a shop website's order");
+            return (null, "failed");
+        }
+    }
+
     private static string Path(string slug, string? key) =>
         $"api/store/site/{Uri.EscapeDataString(slug)}" + (key == null ? "" : $"/wholesale/{Uri.EscapeDataString(key)}");
 

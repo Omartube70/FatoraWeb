@@ -16,6 +16,9 @@ public sealed record StoreProductList(List<StoreProductInfo> Items, int Total, i
     public int Pages => Math.Max(1, (Total + PageSize - 1) / Math.Max(1, PageSize));
 }
 
+/// <summary>What the visitor is told about an order the shop has.</summary>
+public sealed record StoreOrderReceipt(int Number, decimal Total);
+
 public sealed record StoreSessionInfo(string Token, DateTime ExpiresAt);
 
 /// <summary>What the visitor asked the list for (?q=…&amp;c=…&amp;sort=…&amp;p=…).</summary>

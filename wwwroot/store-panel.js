@@ -250,6 +250,116 @@
     }
     all('[data-sp-tab]').forEach(function (b) { on(b, 'click', function () { tab(b.getAttribute('data-sp-tab')); }); });
 
+    // ---------------------------------------------------------------- the orders
+
+    var orders = { view: 'open', page: 1 }, ordersKnown = null, ordersAsked = 0;
+
+    function loadOrders(quiet) {
+        var mine = ++ordersAsked;
+        return call('GET', '/orders?view=' + orders.view + '&page=' + orders.page).then(function (answer) {
+            if (mine !== ordersAsked) return;
+            if (!answer.items.length && orders.page > 1) { orders.page--; return loadOrders(quiet); }
+            paintOrders(answer);
+        }).catch(function (error) { if (!quiet) complain(error); });
+    }
+
+    function paintOrders(answer) {
+        var mark = $('[data-sp-new-orders]');
+        mark.textContent = answer.new;
+        mark.hidden = !answer.new;
+        if (ordersKnown !== null && answer.new > ordersKnown) toast(say('newOrder'));
+        ordersKnown = answer.new;
+
+        all('[data-orders]').forEach(function (b) { b.toggleAttribute('aria-current', b.getAttribute('data-orders') === orders.view); });
+        if (orders.view === 'open') $('[data-orders=open] b').textContent = answer.total;
+
+        var box = $('[data-sp-orders]');
+        box.textContent = '';
+        if (!answer.items.length) box.append(make('li', say(orders.view === 'open' ? 'noOrders' : 'noDone'), 'st-empty'));
+        answer.items.forEach(function (o) { box.append(orderCard(o)); });
+
+        var pages = Math.max(1, Math.ceil(answer.total / answer.pageSize)), nav = $('[data-sp-order-pages]');
+        nav.hidden = pages < 2;
+        $('span', nav).textContent = answer.page + ' / ' + pages;
+        $('[data-page="-1"]', nav).disabled = answer.page <= 1;
+        $('[data-page="1"]', nav).disabled = answer.page >= pages;
+    }
+
+    function orderCard(o) {
+        var li = make('li', null, 'sp-order'), head = make('div', null, 'sp-order__head'), badges = make('div', null, 'sp-badges');
+        var when = new Date(o.createdAt).toLocaleString(document.documentElement.lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+        badges.append(o.status === 0 ? badge(say('orderNew')) : o.status === 1 ? badge(say('orderTaken', o.takenBy || '')) :
+            o.status === 3 ? badge(say('orderRefused'), true) : badge(o.invoiceNumber ? say('orderSold', o.invoiceNumber) : say('orderDone')));
+        if (o.isWholesale) badges.append(badge(words.wholesale));
+        badges.append(badge(say(o.isDelivery ? 'orderDelivery' : 'orderPickup')));
+        head.append(make('b', say('order', o.number)), make('small', when), badges);
+
+        var who = make('div', null, 'sp-order__who'), name = make('b', o.customerName), phone = make('a', o.phone, 'st-link');
+        name.dir = 'auto';
+        phone.href = 'tel:' + o.phone;
+        phone.dir = 'ltr';
+        who.append(name, phone);
+        if (o.whatsApp) {
+            var chat = make('a', say('orderWhatsApp'), 'st-link st-link--wa');
+            chat.href = 'https://wa.me/' + o.whatsApp;
+            chat.target = '_blank';
+            chat.rel = 'noopener';
+            who.append(chat);
+        }
+        [o.address, o.note, o.reason].forEach(function (text) {
+            if (!text) return;
+            var p = make('p', text);
+            p.dir = 'auto';
+            who.append(p);
+        });
+
+        var lines = make('ul', null, 'sp-order__lines');
+        o.lines.forEach(function (l) {
+            var line = make('li'), what = make('span', l.name + (l.unit ? ' (' + l.unit + ')' : '') + ' × ' + money(l.quantity)), price = make('span');
+            what.dir = 'auto';
+            price.append(make('b', l.price == null ? say('orderAsk') : money(l.price * l.quantity)));
+            if (l.seenPrice != null && l.price != null && l.seenPrice !== l.price) price.append(' ', make('small', say('orderSeen', money(l.seenPrice))));
+            line.append(what, price);
+            lines.append(line);
+        });
+        var sum = make('li');
+        sum.append(make('b', say('orderTotal')), make('b', money(o.total) + ' ' + (panel.settings.currency || '')));
+        lines.append(sum);
+
+        var actions = make('div', null, 'sp-order__do');
+        function action(key, name, className, ask) {
+            var b = make('button', say(key), 'st-tool' + (className || ''));
+            b.type = 'button';
+            on(b, 'click', function () {
+                var reason = ask ? ask() : '';
+                if (reason === null || reason === false) return;
+                busy(b, function () {
+                    return call('POST', '/orders/' + o.id, { action: name, reason: reason === true ? null : reason || null })
+                        .then(function () { ordersKnown = null; return loadOrders(); }, function (error) { complain(error); return loadOrders(true); });
+                });
+            });
+            actions.append(b);
+        }
+        if (o.status < 2) {
+            action('orderFinish', 'done', '', function () { return confirm(say('askFinish', o.number)); });
+            action('orderRefuse', 'refuse', ' sp-bad', function () { return prompt(say('askRefuse'), ''); });
+        }
+        else if (!o.invoiceNumber) action('orderReopen', 'reopen');
+
+        li.append(head, who, lines, actions);
+        return li;
+    }
+
+    all('[data-orders]').forEach(function (b) {
+        on(b, 'click', function () { orders = { view: b.getAttribute('data-orders'), page: 1 }; loadOrders(); });
+    });
+    all('[data-sp-order-pages] [data-page]').forEach(function (b) {
+        on(b, 'click', function () { orders.page += Number(b.getAttribute('data-page')); loadOrders(); });
+    });
+    // while somebody looks at the page (not while they read a finished page, or type)
+    setInterval(function () { if (panel && !document.hidden && orders.view === 'open') loadOrders(true); }, 30000);
+    on(document, 'visibilitychange', function () { if (panel && !document.hidden && orders.view === 'open') loadOrders(true); });
+
     // ---------------------------------------------------------------- the products
 
     var asked = 0;
@@ -402,7 +512,7 @@
         typing = setTimeout(function () { query.search = e.target.value.trim(); query.page = 1; load(); }, 350);
     });
     on($('[data-sp-category]'), 'change', function (e) { query.category = e.target.value; query.page = 1; load(); });
-    all('[data-page]').forEach(function (b) {
+    all('[data-sp-pages] [data-page]').forEach(function (b) {
         on(b, 'click', function () {
             query.page = list.page + Number(b.getAttribute('data-page'));
             load().then(function () { $('[data-sp-views]').scrollIntoView({ block: 'start' }); });
@@ -650,6 +760,7 @@
         $('[data-sp-body]').hidden = false;
         root.removeAttribute('aria-busy');
         if (!panel.counts.onSite && panel.counts.notAdded && panel.imported) query.view = 'new';
+        loadOrders(true);
         return load();
     }).catch(function (error) { $('[data-sp-loading]').textContent = say(error.code || 'failed'); });
 })();

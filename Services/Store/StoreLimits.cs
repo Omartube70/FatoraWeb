@@ -12,7 +12,7 @@ namespace SeeCash.Services.Store;
 /// </summary>
 public static class StoreLimits
 {
-    public const string Pages = "store-pages", Pin = "store-pin", Panel = "store-panel", SignIn = "store-sign-in";
+    public const string Pages = "store-pages", Pin = "store-pin", Panel = "store-panel", SignIn = "store-sign-in", Order = "store-order";
 
     public static void AddStoreLimits(this IServiceCollection services, IConfiguration configuration) => services.AddRateLimiter(options =>
     {
@@ -27,6 +27,7 @@ public static class StoreLimits
         Add(Pin, "StorePinPerMinute", 20);
         Add(Panel, "StorePanelPerMinute", 300);
         Add(SignIn, "StoreSignInPerMinute", 20);
+        Add(Order, "StoreOrderPerMinute", 12);
 
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         options.OnRejected = async (context, ct) =>

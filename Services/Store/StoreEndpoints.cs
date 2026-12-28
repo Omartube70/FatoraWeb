@@ -38,6 +38,10 @@ public static partial class StoreEndpoints
         pages.MapGet("/" + Slug + "/w/" + Key, WholesaleAsync);
         pages.MapPost("/" + Slug + "/w/" + Key, UnlockAsync).DisableAntiforgery()   // a PIN form without a session: nothing to forge
             .RequireRateLimiting(StoreLimits.Pin).WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
+        // (the prices are the server's and there is no session to use: nothing to forge. Not part of the pages: they have a limit of their own)
+        foreach (var address in new[] { "/" + Slug + "/order", "/" + Slug + "/w/" + Key + "/order" })
+            app.MapPost(address, OrderAsync).DisableAntiforgery().RequireRateLimiting(StoreLimits.Order)
+                .WithMetadata(new SkipStatusCodePagesAttribute(), new RequestSizeLimitAttribute(48 * 1024));
         pages.MapGet(PanelPath, (Delegate)PanelAsync);
         pages.MapGet(LoginPath, (Delegate)LoginAsync);
 
@@ -99,6 +103,16 @@ public static partial class StoreEndpoints
             default:
                 return Page<StorePin>(new { Lang = LangOf(http), Answer = answer });
         }
+    }
+
+    /// <summary>The page's basket, sent by its script at the moment WhatsApp opens.</summary>
+    private static async Task<IResult> OrderAsync(HttpContext http, string slug, string? key, StoreSiteService stores, CancellationToken ct)
+    {
+        Private(http);
+        if (!http.Request.HasJsonContentType())
+            return Results.BadRequest();
+        var (receipt, error) = await stores.SendOrderAsync(slug.ToLowerInvariant(), key, key == null ? null : http.Request.Cookies[PassCookie(key)], http.Request.Body, ct);
+        return receipt != null ? Results.Json(receipt) : Results.Json(new { errorCode = error }, statusCode: StatusCodes.Status409Conflict);
     }
 
     // (named after the link's hash: a cookie's name is no place for half of a secret)
