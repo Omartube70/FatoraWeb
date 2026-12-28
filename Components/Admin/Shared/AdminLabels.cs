@@ -58,6 +58,7 @@ public static class AdminLabels
         ["StoreAccepted"] = "الموافقة على موقع محل",
         ["StoreRefused"] = "رفض طلب موقع محل",
         ["StoreStopped"] = "إيقاف موقع محل",
+        ["ClientOtpShown"] = "عرض كود دخول عميل",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;
@@ -70,7 +71,7 @@ public static class AdminLabels
             or "SyncDeviceRemoved" or "SyncDeviceForgotten" or "SyncDeviceTrustRevoked" or "SyncLinkRefused"
             or "StoreRefused" or "StoreStopped" => "rose",
         "SuspendLicense" or "SyncConflict" or "ExpiryNotificationSent"
-            or "SyncDevicePurged" or "SyncLinkPolicyChanged" or "SyncDeviceResyncRequested" or "SyncInviteRevoked" => "amber",
+            or "ClientOtpShown" or "SyncDevicePurged" or "SyncLinkPolicyChanged" or "SyncDeviceResyncRequested" or "SyncInviteRevoked" => "amber",
         "UnblockClient" or "ActivateLicense" or "ActivateDevice" or "CreatePlan" or "RenewLicense"
             or "CreateClient" or "CreateLicense" or "SyncDeviceRegistered" or "SyncDeviceEnabled" or "ClientSelfRegister"
             or "SyncDeviceLinked" or "SyncInviteCreated" or "SyncDeviceRenamed" or "StoreAccepted" => "teal",

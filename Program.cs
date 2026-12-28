@@ -91,6 +91,11 @@ builder.Services.AddHttpClient<StoresService>(client =>
     client.BaseAddress = new Uri(apiBaseUrl);
 });
 
+builder.Services.AddHttpClient<ClientOtpsService>(client =>
+{
+    client.BaseAddress = new Uri(apiBaseUrl);
+});
+
 builder.Services.AddHttpClient<PlansService>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);

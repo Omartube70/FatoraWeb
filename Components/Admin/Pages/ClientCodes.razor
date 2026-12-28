@@ -1,0 +1,166 @@
+@page "/admin/codes"
+@layout AdminLayout
+@attribute [Authorize]
+@inherits AdminComponentBase
+@inject ClientOtpsService CodesApi
+@inject DateService Dates
+@inject IJSRuntime Js
+
+<PageTitle>أكواد الدخول - لوحة الإدارة</PageTitle>
+
+<div class="d-flex flex-wrap align-center gap-3 mb-3">
+    <MudText Typo="Typo.h5" Style="flex: 1;">أكواد الدخول</MudText>
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="@(() => LoadAsync())">تحديث</MudButton>
+</div>
+
+<MudAlert Severity="Severity.Warning" Variant="Variant.Text" Class="mb-3">
+    الكود بيفتح حساب العميل. قوله لصاحبه بس، على رقمه المتسجل عندك. كل كود بتعرضه بيتكتب في سجل العمليات.
+</MudAlert>
+
+@if (_loading)
+{
+    <MudSkeleton Height="240px" />
+}
+else if (_loadFailed)
+{
+    <AdError Title="تعذر تحميل الأكواد:" Message="@_loadError" OnRetry="@(() => LoadAsync())" />
+}
+else
+{
+    <MudDataGrid Items="@Live" Elevation="1" RowsPerPage="int.MaxValue" Hover="true" SortMode="SortMode.None">
+        <Columns>
+            <TemplateColumn Title="العميل">
+                <CellTemplate>
+                    @if (context.Item.ClientId is { } clientId)
+                    {
+                        <MudLink Href="@($"/admin/clients/{clientId}")">@(string.IsNullOrWhiteSpace(context.Item.BusinessName) ? context.Item.ClientName : context.Item.BusinessName)</MudLink>
+                        <MudText Typo="Typo.caption" Class="d-block">@context.Item.ClientName · <bdi dir="ltr">@context.Item.Phone</bdi></MudText>
+                    }
+                    else
+                    {
+                        <span>عميل جديد لسه ما اتسجلش</span>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الكود">
+                <CellTemplate>
+                    @if (_shown.TryGetValue(context.Item.OtpId, out var digits))
+                    {
+                        <div class="d-flex align-center gap-1">
+                            <bdi dir="ltr" style="font: 700 1.35rem Consolas, monospace; letter-spacing: 3px;">@digits</bdi>
+                            <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Size="Size.Small" OnClick="@(() => CopyAsync(digits))" title="نسخ الكود" aria-label="نسخ الكود" />
+                            <MudIconButton Icon="@Icons.Material.Filled.VisibilityOff" Size="Size.Small" OnClick="@(() => _shown.Remove(context.Item.OtpId))" title="إخفاء الكود" aria-label="إخفاء الكود" />
+                        </div>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Style="white-space: nowrap;" StartIcon="@Icons.Material.Filled.Visibility" Disabled="IsBusy"
+                                   OnClick="@(() => ShowAsync(context.Item.OtpId))">اعرض الكود</MudButton>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="باقي على انتهائه">
+                <CellTemplate><bdi dir="ltr">@LeftText(context.Item)</bdi></CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الإيميل">
+                <CellTemplate><bdi dir="ltr">@context.Item.Email</bdi></CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="الغرض">
+                <CellTemplate>@(context.Item.Purpose == ClientOtpPurpose.Register ? "تسجيل جديد" : "دخول")</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="اتطلب الساعة">
+                <CellTemplate>@Dates.FormatDateTime(context.Item.CreatedAt)</CellTemplate>
+            </TemplateColumn>
+            <TemplateColumn Title="محاولات باقية">
+                <CellTemplate>@context.Item.AttemptsLeft</CellTemplate>
+            </TemplateColumn>
+        </Columns>
+        <NoRecordsContent><MudText Class="pa-4">مفيش أكواد شغالة دلوقتي. لما عميل يطلب كود هيظهر هنا لوحده.</MudText></NoRecordsContent>
+    </MudDataGrid>
+}
+
+@code {
+    private const int ReloadSeconds = 10;
+
+    private readonly Dictionary<long, string> _shown = new();
+    private readonly CancellationTokenSource _closed = new();
+    private List<ActiveClientOtpDto> _codes = new();
+    private long _loadedAt;   // (a stopwatch time: the clocks of the server and of this website may differ)
+    private bool _loading = true;
+    private bool _loadFailed;
+    private string? _loadError;
+
+    private IEnumerable<ActiveClientOtpDto> Live => _codes.Where(c => Left(c) > TimeSpan.Zero);
+
+    private TimeSpan Left(ActiveClientOtpDto c) => TimeSpan.FromSeconds(c.SecondsLeft) - System.Diagnostics.Stopwatch.GetElapsedTime(_loadedAt);
+
+    private string LeftText(ActiveClientOtpDto c) => Left(c).ToString(@"mm\:ss");
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = TickAsync();
+    }
+
+    /// <summary>The time left, every second; the list, every ten.</summary>
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            for (int second = 1; await timer.WaitForNextTickAsync(_closed.Token); second++)
+            {
+                if (second % ReloadSeconds == 0) await InvokeAsync(LoadAsync);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { /* the page was left */ }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var codes = await CodesApi.GetActiveAsync(_closed.Token);
+            _loadedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            _codes = codes;
+            // a code that was used or ran out leaves the page's memory as well
+            foreach (var gone in _shown.Keys.Where(id => codes.All(c => c.OtpId != id)).ToList()) _shown.Remove(gone);
+            _loadFailed = false;
+        }
+        catch (ApiException ex)
+        {
+            _loadFailed = true;
+            _loadError = ex.Message;
+            if (ex.StatusCode is 401 or 403) HandleError(ex);
+        }
+        catch (OperationCanceledException) { /* the page was left, or the server did not answer in time: the next round asks again */ }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ShowAsync(long otpId)
+    {
+        if (await RunAsync(() => CodesApi.ShowAsync(otpId)) is { } code) _shown[otpId] = code;
+        else await LoadAsync();
+    }
+
+    private async Task CopyAsync(string code)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", code);
+            Snackbar.Add("الكود اتنسخ", Severity.Success);
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or JSDisconnectedException) { Snackbar.Add("المتصفح مارضيش ينسخ. انسخه بإيدك.", Severity.Warning); }
+    }
+
+    public override void Dispose()
+    {
+        _closed.Cancel();
+        base.Dispose();
+    }
+}
