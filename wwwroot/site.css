@@ -2497,6 +2497,41 @@ html[data-theme="dark"] .fx-client__head .fx-tag {
     font-weight: 600;
 }
 
+/* Customers without photos: the name and what they sell. */
+.fx-shops__title {
+    margin-block: 2.6rem 1.1rem;
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+.fx-shops {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fx-shop {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+}
+
+.fx-shop__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: var(--c);
+    font-size: 1.6rem;
+}
+
 /* ============================================================== faq */
 
 .fx-acc {

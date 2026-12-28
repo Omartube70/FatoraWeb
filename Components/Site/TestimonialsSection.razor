@@ -47,6 +47,20 @@
                 </figure>
             }
         </div>
+
+        <h3 class="fx-shops__title" data-reveal>@T("ومن عملائنا أيضاً", "Also among our customers")</h3>
+        <ul class="fx-shops">
+            @foreach (var shop in Shops)
+            {
+                <li class="fx-client fx-shop" data-reveal style="--c:var(--c-@shop.Tone)">
+                    <span class="fx-shop__icon"><FxIcon Path="@Icons.Material.Filled.Storefront" /></span>
+                    <div class="fx-client__head">
+                        <h3>@T(shop.NameAr, shop.NameEn)</h3>
+                        <span class="fx-tag">@T(shop.KindAr, shop.KindEn)</span>
+                    </div>
+                </li>
+            }
+        </ul>
     </div>
 </section>
 
@@ -63,6 +77,16 @@
         string WhoAr, string WhoEn,
         string Main, string MainPosition, string MainAltAr, string MainAltEn,
         string Inset, string InsetPosition, string InsetAltAr, string InsetAltEn);
+
+    // Customers whose photos haven't come yet: a name and what they sell. With photos they move up to Clients.
+    private record Shop(string Tone, string NameAr, string NameEn, string KindAr, string KindEn);
+
+    private static readonly Shop[] Shops =
+    [
+        new("sky", "أسواق مكة", "Aswaq Makka", "سوبر ماركت", "Supermarket"),
+        new("rose", "زمزم ستور", "Zamzam Store", "إكسسوارات", "Accessories"),
+        new("teal", "سنتر البداية", "Center El Bedaya", "محل تجاري", "Retail shop"),
+    ];
 
     private static readonly Client[] Clients =
     [
