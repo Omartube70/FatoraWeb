@@ -9,11 +9,15 @@ namespace SeeCash.Services.Store;
 public enum StoreAnswer { Found, NotFound, PinRequired, WrongPin, TooManyAttempts, NoAccount, Failed }
 
 /// <summary>
-/// Asks the server for what the shops' pages show. An answer is kept for some seconds, so a busy page asks once for all of its
-/// visitors, and the last good one is shown for some minutes when the server does not answer.
+/// Asks the server for what the shops' pages show. A retail answer is kept for some seconds, so a busy page asks once for all of its
+/// visitors, and the last good one is shown for some minutes when the server does not answer. Wholesale answers are never kept: every
+/// one is asked for with the visitor's own pass, so a new PIN or a new link closes the page at once.
 /// </summary>
-public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache cache, IConfiguration configuration, ILogger<StoreSiteService> logger)
+public sealed class StoreSiteService(IHttpClientFactory clients, IConfiguration configuration, ILogger<StoreSiteService> logger) : IDisposable
 {
+    // of its own and with an end: an address, a category or a page number that somebody makes up is an answer to keep as well
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
+
     public const string PassHeader = "X-Store-Pass";
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(15), Kept = TimeSpan.FromMinutes(10);
     private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
@@ -25,7 +29,7 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
 
     /// <param name="key">The secret part of the wholesale link; null = the retail page.</param>
     public Task<(StoreAnswer Answer, StoreInfo? Value)> GetInfoAsync(string slug, string? key, string? pass, CancellationToken ct) =>
-        GetAsync<StoreInfo>(Path(slug, key), pass, keep: true, ct);
+        GetAsync<StoreInfo>(Path(slug, key), pass, keep: key == null, ct);
 
     public Task<(StoreAnswer Answer, StoreProductList? Value)> GetProductsAsync(string slug, string? key, string? pass, StoreQuery q, CancellationToken ct)
     {
@@ -34,7 +38,7 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
         if (q.Category != null) url += "&category=" + q.Category;
         if (q.Sort != null) url += "&sort=" + q.Sort;
         // (what is typed in the search box is endless: not kept)
-        return GetAsync<StoreProductList>(url, pass, keep: q.Search == null, ct);
+        return GetAsync<StoreProductList>(url, pass, keep: key == null && q.Search == null, ct);
     }
 
     public async Task<(StoreAnswer Answer, string? Pass)> UnlockAsync(string slug, string key, string pin, CancellationToken ct)
@@ -56,9 +60,7 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
 
     private async Task<(StoreAnswer, T?)> GetAsync<T>(string url, string? pass, bool keep, CancellationToken ct) where T : class
     {
-        // the pass is part of the name: wholesale prices are never handed to somebody without it
-        var name = $"store|{pass}|{url}";
-        var copy = keep ? cache.Get<Copy>(name) : null;
+        var copy = keep ? _cache.Get<Copy>(url) : null;
         if (copy != null && DateTime.UtcNow - copy.At < Fresh)
             return (StoreAnswer.Found, (T)copy.Value);
 
@@ -68,7 +70,9 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
         var (answer, value) = await SendAsync<T>(request, ct);
 
         if (answer == StoreAnswer.Found && keep)
-            cache.Set(name, new Copy(value!, DateTime.UtcNow), Kept);
+            _cache.Set(url, new Copy(value!, DateTime.UtcNow), new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = Kept });
+        else if (answer == StoreAnswer.NotFound && copy != null)
+            _cache.Remove(url);   // closed, or at another address now
         else if (answer == StoreAnswer.Failed && copy != null)
             return (StoreAnswer.Found, (T)copy.Value);
         return (answer, value);
@@ -99,6 +103,8 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
                     _ => (StoreAnswer.Failed, null)
                 };
             }
+            if (response.StatusCode == HttpStatusCode.TooManyRequests && request.Method == HttpMethod.Post)
+                return (StoreAnswer.TooManyAttempts, null);
             logger.LogWarning("The server answered {Status} to a shop website's request", (int)response.StatusCode);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
@@ -107,4 +113,6 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IMemoryCache ca
         }
         return (StoreAnswer.Failed, null);
     }
+
+    public void Dispose() => _cache.Dispose();
 }

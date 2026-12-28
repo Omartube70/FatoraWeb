@@ -32,6 +32,7 @@ public static class StoreWords
         ("not_saved", "الصورة ماتحفظتش. جرّب تاني.", "The picture was not saved. Try again."),
         ("not_found", "المنتج ده مش موجود. حدّث الصفحة.", "This product is gone. Refresh the page."),
         ("unavailable", "الخدمة مش متاحة دلوقتي. جرّب بعد شوية.", "The service is not available right now. Try again soon."),
+        ("busy", "الموقع بيتحدّث دلوقتي. جرّب تاني بعد ثواني.", "The website is being updated. Try again in a few seconds."),
         ("failed", "حصلت مشكلة. جرّب تاني.", "Something went wrong. Try again."),
 
         // labels

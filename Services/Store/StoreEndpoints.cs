@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using SeeCash.Components.Site;
 using SeeCash.Components.Store;
@@ -31,16 +33,19 @@ public static partial class StoreEndpoints
             // the pages' files by their fingerprinted names, as in the rest of the site
             WithAssets(context.HttpContext);
             return await next(context);
-        });
+        }).RequireRateLimiting(StoreLimits.Pages);
         pages.MapGet("/" + Slug, RetailAsync);
         pages.MapGet("/" + Slug + "/w/" + Key, WholesaleAsync);
-        pages.MapPost("/" + Slug + "/w/" + Key, UnlockAsync).DisableAntiforgery();   // a PIN form without a session: nothing to forge
+        pages.MapPost("/" + Slug + "/w/" + Key, UnlockAsync).DisableAntiforgery()   // a PIN form without a session: nothing to forge
+            .RequireRateLimiting(StoreLimits.Pin).WithMetadata(new RequestSizeLimitAttribute(16 * 1024));
         pages.MapGet(PanelPath, (Delegate)PanelAsync);
         pages.MapGet(LoginPath, (Delegate)LoginAsync);
 
         // for the script: a refusal is only its number, not the site's "not found" page
-        var calls = app.MapGroup(PanelPath).WithMetadata(new SkipStatusCodePagesAttribute());
-        calls.MapPost("/session", SignInAsync);
+        // (1 MB: a picture of 700 KB in base64, the largest thing the server takes)
+        var calls = app.MapGroup(PanelPath).WithMetadata(new SkipStatusCodePagesAttribute(), new RequestSizeLimitAttribute(1024 * 1024))
+            .RequireRateLimiting(StoreLimits.Panel);
+        calls.MapPost("/session", SignInAsync).RequireRateLimiting(StoreLimits.SignIn);
         calls.MapPost("/sign-out", (Delegate)SignOutAsync);
         calls.MapMethods("/api/{**path}", ["GET", "POST", "PUT"], ForwardAsync);
     }
@@ -83,9 +88,10 @@ public static partial class StoreEndpoints
         switch (answer)
         {
             case StoreAnswer.Found:
+                // for this page only, and as long as the server keeps the pass (StoreService.PassDays)
                 http.Response.Cookies.Append(PassCookie(key), pass!, new CookieOptions
                 {
-                    HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromDays(60), IsEssential = true, Path = "/"
+                    HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromDays(60), IsEssential = true, Path = http.Request.Path
                 });
                 return Results.Redirect(http.Request.Path);
             case StoreAnswer.NotFound:
@@ -95,7 +101,8 @@ public static partial class StoreEndpoints
         }
     }
 
-    private static string PassCookie(string key) => "SeeCash.Shop." + key[..10];
+    // (named after the link's hash: a cookie's name is no place for half of a secret)
+    private static string PassCookie(string key) => "SeeCash.Shop." + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12];
 
     // ─── the control panel ─────────────────────────────────────────────────
 
@@ -198,7 +205,8 @@ public static partial class StoreEndpoints
     {
         http.Response.Headers.CacheControl = "no-store";
         http.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-        http.Response.Headers["Referrer-Policy"] = "same-origin";   // the secret link is not told to the sites a visitor goes to
+        http.Response.Headers.XFrameOptions = "DENY";               // no other site shows the panel, or the PIN's page, inside its own
+        http.Response.Headers["Referrer-Policy"] = "no-referrer";   // the secret link is told to nobody, not even to our own server's log
     }
 
     private static ResourceAssetCollection? _assets;

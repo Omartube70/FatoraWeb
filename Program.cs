@@ -48,7 +48,7 @@ builder.Services
         options.Cookie.Path = StoreEndpoints.PanelPath;
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.ExpireTimeSpan = TimeSpan.FromDays(30);
         options.SlidingExpiration = false;
     });
@@ -122,12 +122,13 @@ builder.Services.AddHttpClient<SyncAdminService>(client =>
 });
 
 // The shops' websites (/{address} and /my-store)
-builder.Services.AddMemoryCache();
+builder.Services.AddStoreLimits(builder.Configuration);
 builder.Services.AddHttpClient(nameof(StoreSiteService), client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
     client.Timeout = TimeSpan.FromSeconds(60);   // the first import of a big shop takes a while
-});
+})
+.RemoveAllLoggers();   // they write every address that is asked for, and a wholesale link is a secret (StoreSiteService logs what went wrong)
 builder.Services.AddSingleton<StoreSiteService>();
 
 // GitHub releases (the public site's desktop download links follow the newest release)
@@ -186,6 +187,7 @@ app.UseHttpsRedirection();
 // instead, as one piece; the admin panel is left to the host.
 app.UseWhen(context => !context.Request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase), site => site.UseResponseCompression());
 
+app.UseRateLimiter();   // (the shops' websites only: StoreLimits)
 app.UseAuthentication();
 app.UseAuthorization();
 
