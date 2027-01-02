@@ -45,6 +45,7 @@ else
             <TemplateColumn Title="العميل" Sortable="false">
                 <CellTemplate>@GetClientName(context.Item.ClientId)</CellTemplate>
             </TemplateColumn>
+            <PropertyColumn Property="x => x.EditionName" Title="النسخة" />
             <TemplateColumn Title="الباقة" Sortable="false">
                 <CellTemplate>@GetPlanName(context.Item.PlanId)</CellTemplate>
             </TemplateColumn>
@@ -126,6 +127,7 @@ else
     {
         var parameters = new DialogParameters<LicenseCreateDialog>
         {
+            { x => x.Licenses, _licenses },
             { x => x.Clients, _clients },
             { x => x.Plans, _plans }
         };

@@ -4,13 +4,21 @@
     </TitleContent>
     <DialogContent>
         <MudForm Model="_model" @ref="_form">
-            <MudSelect T="int?" @bind-Value="_model.ClientId" Label="العميل" Variant="Variant.Outlined" Class="mb-3"
+            <MudSelect T="int?" Value="_model.ClientId" ValueChanged="OnClientChanged" Label="العميل" Variant="Variant.Outlined" Class="mb-3"
                        Required="true" RequiredError="اختر العميل">
                 @foreach (var client in Clients)
                 {
                     <MudSelectItem T="int?" Value="@client.ClientId">@client.BusinessName (@client.ClientName)</MudSelectItem>
                 }
             </MudSelect>
+            <EditionEditor Edition="@_edition" EditionChanged="OnEditionChanged" @bind-Computers="_computers" @bind-Mobiles="_mobiles"
+                           LegacyLabel="@(SelectedClient?.EditionSystem == true ? null : "النظام القديم (كل حاجة مفتوحة)")" />
+            @if (_hasOldLicense && IsEdition)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                    العميل ده عنده ترخيص قديم: الترخيص الجديد هيشتغل بالنسخة دي، والأونلاين والمتجر هيفضلوا مفتوحين له من غير اشتراك.
+                </MudAlert>
+            }
             <MudSelect T="int?" @bind-Value="_model.PlanId" Label="الباقة" Variant="Variant.Outlined" Class="mb-3"
                        Required="true" RequiredError="اختر الباقة">
                 @foreach (var plan in Plans.Where(p => p.IsActive))
@@ -20,9 +28,17 @@
             </MudSelect>
             <MudDatePicker @bind-Date="_startDate" Label="تاريخ البدء (اختياري)" Variant="Variant.Outlined" Class="mb-3" />
 
-            <MudDivider Class="my-3" />
-            <LicenseCapabilitiesEditor @bind-Platform="_platform" @bind-AllowSync="_allowSync"
-                                       @bind-CashierMode="_features.CashierMode" @bind-Allowed="_features.Allowed" />
+            @if (_edition == Editions.Legacy)
+            {
+                <MudDivider Class="my-3" />
+                <LicenseCapabilitiesEditor @bind-Platform="_platform" @bind-AllowSync="_allowSync"
+                                           @bind-CashierMode="_features.CashierMode" @bind-Allowed="_features.Allowed" />
+            }
+            else if (HasSubscription)
+            {
+                <MudDivider Class="my-3" />
+                <SubscriptionEditor Model="_subscription" />
+            }
         </MudForm>
     </DialogContent>
     <DialogActions>
@@ -40,10 +56,13 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Inject] private LicensesService LicensesApi { get; set; } = default!;
+    [Inject] private ClientsService ClientsApi { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     [Parameter] public List<ClientDto> Clients { get; set; } = new();
     [Parameter] public List<PlanDto> Plans { get; set; } = new();
+    /// <summary>All the licenses there are, to know who is a client of the old system.</summary>
+    [Parameter] public List<LicenseDto> Licenses { get; set; } = new();
 
     private MudForm _form = default!;
     private bool _saving;
@@ -53,6 +72,31 @@
     private string _platform = "Both";
     private bool _allowSync = true;
     private LicenseFeatures _features = new() { Allowed = LicenseFeatures.AllKeys.ToList() };
+
+    // the edition is chosen by hand: only a client of the old system starts on it
+    private string? _edition;
+    private int _computers = 1, _mobiles;
+    private bool _hasOldLicense;
+    private SubscriptionRequest _subscription = new();
+
+    private ClientDto? SelectedClient => Clients.FirstOrDefault(c => c.ClientId == _model.ClientId);
+    private bool IsEdition => !string.IsNullOrEmpty(_edition) && _edition != Editions.Legacy;
+    private bool HasSubscription => IsEdition && SelectedClient != null && !_hasOldLicense;
+
+    private void OnClientChanged(int? clientId)
+    {
+        _model.ClientId = clientId;
+        _hasOldLicense = Licenses.Any(l => l.ClientId == clientId && l.IsOldPaid);
+        _edition = _hasOldLicense ? Editions.Legacy : null;
+        _subscription = SelectedClient is { } client ? SubscriptionRequest.Of(client) : new();
+    }
+
+    private void OnEditionChanged(string edition)
+    {
+        _edition = edition;
+        if (IsEdition)   // an edition is bought once
+            _model.PlanId ??= Plans.FirstOrDefault(p => p is { IsActive: true, DurationDays: >= 36500 })?.PlanId;
+    }
 
     private class FormModel
     {
@@ -68,10 +112,19 @@
     {
         await _form.Validate();
         if (!_form.IsValid || _saving) return;
+        if (IsEdition && _computers + _mobiles == 0)
+        {
+            Snackbar.Add("الترخيص محتاج جهاز واحد على الأقل", Severity.Error);
+            return;
+        }
 
         _saving = true;
         try
         {
+            // first: if the license then fails, trying again repeats nothing
+            if (HasSubscription)
+                await ClientsApi.SetSubscriptionAsync(_model.ClientId!.Value, _subscription);
+
             await LicensesApi.CreateAsync(new CreateLicenseRequest
             {
                 ClientId = _model.ClientId!.Value,
@@ -79,7 +132,10 @@
                 StartDate = _startDate,
                 Platform = _platform,
                 AllowSync = _allowSync,
-                Features = _features.ToJsonOrNull()
+                Features = _features.ToJsonOrNull(),
+                Edition = IsEdition ? _edition : null,
+                MaxComputers = IsEdition ? _computers : null,
+                MaxMobiles = IsEdition ? _mobiles : null
             });
 
             MudDialog.Close(DialogResult.Ok(true));

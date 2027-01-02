@@ -22,6 +22,10 @@ public class ClientDto
     public DateTime? SupportUntil { get; set; }
     public bool UpdatesEnabled { get; set; } = true;
     public bool SupportLapsed { get; set; }
+
+    /// <summary>False = the old system: linking and the website are open without a subscription.</summary>
+    public bool EditionSystem { get; set; }
+    public SubscriptionDto Subscription { get; set; } = new();
 }
 
 public class ClientSupportRequest

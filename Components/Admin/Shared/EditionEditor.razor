@@ -1,0 +1,37 @@
+@* An edition and its devices. Shared by the create and edit dialogs. *@
+<MudSelect T="string" Value="Edition" ValueChanged="@(v => EditionChanged.InvokeAsync(v))" Label="النسخة" Variant="Variant.Outlined" Class="mb-1"
+           Required="true" RequiredError="اختر النسخة">
+    @foreach (var (key, name, _) in Editions.All)
+    {
+        <MudSelectItem T="string" Value="@key">@name</MudSelectItem>
+    }
+    @if (LegacyLabel != null)
+    {
+        <MudSelectItem T="string" Value="@Editions.Legacy">@LegacyLabel</MudSelectItem>
+    }
+</MudSelect>
+@if (!string.IsNullOrEmpty(Edition) && Edition != Editions.Legacy)
+{
+    <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary">@Editions.Contents(Edition)</MudText>
+    <div class="d-flex flex-wrap gap-3 mb-1">
+        <MudNumericField T="int" Value="Computers" ValueChanged="@(v => ComputersChanged.InvokeAsync(v))" Label="عدد أجهزة الكمبيوتر"
+                         Min="0" Max="1000" Variant="Variant.Outlined" Style="min-width: 180px;" />
+        <MudNumericField T="int" Value="Mobiles" ValueChanged="@(v => MobilesChanged.InvokeAsync(v))" Label="عدد الموبايلات"
+                         Min="0" Max="1000" Variant="Variant.Outlined" Style="min-width: 180px;" />
+    </div>
+    <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary">
+        العدد كله مع الجهاز الأساسي: كمبيوتر واحد من غير زيادة = 1 و 0. الجهاز بيفضل حاجز مكانه لحد ما تلغيه أنت من صفحة الترخيص.
+    </MudText>
+}
+
+@code {
+    [Parameter] public string? Edition { get; set; }
+    [Parameter] public EventCallback<string> EditionChanged { get; set; }
+    [Parameter] public int Computers { get; set; }
+    [Parameter] public EventCallback<int> ComputersChanged { get; set; }
+    [Parameter] public int Mobiles { get; set; }
+    [Parameter] public EventCallback<int> MobilesChanged { get; set; }
+
+    /// <summary>The name of the choice that keeps the license out of the editions; null = it is not offered.</summary>
+    [Parameter] public string? LegacyLabel { get; set; }
+}

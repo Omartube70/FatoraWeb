@@ -80,6 +80,7 @@ public static partial class StoreEndpoints
             StoreAnswer.Found => Page<StorePage>(new { Lang = LangOf(http), Store = info.Result.Value, List = products.Result.Value, Query = query, Key = key }),
             StoreAnswer.PinRequired => Page<StorePin>(new { Lang = LangOf(http) }),
             StoreAnswer.NotFound => Results.NotFound(),
+            StoreAnswer.Paused => Page<StoreMessage>(new { Lang = LangOf(http), Paused = true }, StatusCodes.Status503ServiceUnavailable),
             _ => Page<StoreMessage>(new { Lang = LangOf(http) }, StatusCodes.Status503ServiceUnavailable)
         };
     }
@@ -100,6 +101,8 @@ public static partial class StoreEndpoints
                 return Results.Redirect(http.Request.Path);
             case StoreAnswer.NotFound:
                 return Results.NotFound();
+            case StoreAnswer.Paused:
+                return Page<StoreMessage>(new { Lang = LangOf(http), Paused = true }, StatusCodes.Status503ServiceUnavailable);
             default:
                 return Page<StorePin>(new { Lang = LangOf(http), Answer = answer });
         }

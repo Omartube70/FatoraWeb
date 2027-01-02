@@ -21,6 +21,19 @@ public class LicenseDto
     public string? Features { get; set; }
 
     public int MaxDevices { get; set; }
+
+    /// <summary>"Legacy" = the old system (also what an older server means by sending nothing); see <see cref="Editions"/>.</summary>
+    public string Edition { get; set; } = Editions.Legacy;
+    public int? MaxComputers { get; set; }
+    public int? MaxMobiles { get; set; }
+
+    /// <summary>Sold before the editions, and not a trial.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsOldPaid => Edition == Editions.Legacy && Type != "Trial";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string EditionName => Edition == Editions.Legacy && Type == "Trial" ? "تجربة" : Editions.Name(Edition);
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? LastValidationAt { get; set; }
@@ -34,6 +47,11 @@ public class CreateLicenseRequest
     public string Platform { get; set; } = "Both";
     public bool AllowSync { get; set; } = true;
     public string? Features { get; set; }
+
+    /// <summary>An edition with its devices; null = the old system (create) / leave it as it is (update).</summary>
+    public string? Edition { get; set; }
+    public int? MaxComputers { get; set; }
+    public int? MaxMobiles { get; set; }
 }
 
 public class UpdateLicenseRequest
@@ -44,4 +62,9 @@ public class UpdateLicenseRequest
     public string Platform { get; set; } = "Both";
     public bool AllowSync { get; set; } = true;
     public string? Features { get; set; }
+
+    /// <summary>An edition with its devices; null = the old system (create) / leave it as it is (update).</summary>
+    public string? Edition { get; set; }
+    public int? MaxComputers { get; set; }
+    public int? MaxMobiles { get; set; }
 }

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace SeeCash.Services.Store;
 
-public enum StoreAnswer { Found, NotFound, PinRequired, WrongPin, TooManyAttempts, NoAccount, Failed }
+public enum StoreAnswer { Found, NotFound, Paused, PinRequired, WrongPin, TooManyAttempts, NoAccount, Failed }
 
 /// <summary>
 /// Asks the server for what the shops' pages show. A retail answer is kept for some seconds, so a busy page asks once for all of its
@@ -96,7 +96,7 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IConfiguration 
 
         if (answer == StoreAnswer.Found && keep)
             _cache.Set(url, new Copy(value!, DateTime.UtcNow), new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = Kept });
-        else if (answer == StoreAnswer.NotFound && copy != null)
+        else if (answer is StoreAnswer.NotFound or StoreAnswer.Paused && copy != null)
             _cache.Remove(url);   // closed, or at another address now
         else if (answer == StoreAnswer.Failed && copy != null)
             return (StoreAnswer.Found, (T)copy.Value);
@@ -115,7 +115,7 @@ public sealed class StoreSiteService(IHttpClientFactory clients, IConfiguration 
             }
             // also what a server without the shop websites answers
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return (StoreAnswer.NotFound, null);
+                return ((await response.Content.ReadAsStringAsync(ct)).Contains("\"store_paused\"") ? StoreAnswer.Paused : StoreAnswer.NotFound, null);
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));

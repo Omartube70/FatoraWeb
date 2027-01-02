@@ -34,6 +34,24 @@ else
     <MudTextField T="string" ValueChanged="@(s => _searchText = s)" Placeholder="بحث باسم العميل أو كود العميل..." Adornment="Adornment.Start"
                   AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Class="mb-3" />
 
+    @if (_subscribers.Count > 0)
+    {
+        <MudText Typo="Typo.h6" Class="mb-2">اشتراكات الأونلاين والمتجر (الأقرب في الانتهاء الأول)</MudText>
+        <MudDataGrid Items="@_subscribers" SortMode="SortMode.Multiple" QuickFilter="@MatchClient" Elevation="1" RowsPerPage="int.MaxValue" Class="mb-6">
+            <Columns>
+                <PropertyColumn Property="x => x.ClientId" Title="الكود" />
+                <PropertyColumn Property="x => x.BusinessName" Title="النشاط" />
+                <PropertyColumn Property="x => x.Phone" Title="الهاتف" />
+                <PropertyColumn Property="x => Editions.OnlinePlan(x.Subscription.OnlinePlan)" Title="الأونلاين" />
+                <PropertyColumn Property="x => x.Subscription.OnlineUntil" Title="مدفوع لحد" Format="yyyy/MM/dd" />
+                <PropertyColumn Property="x => x.Subscription.StoreUntil" Title="المتجر لحد" Format="yyyy/MM/dd" />
+                <TemplateColumn Title="" Sortable="false">
+                    <CellTemplate><MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Href="@($"/admin/clients/{context.Item.ClientId}")" title="عرض العميل" /></CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+    }
+
     <MudText Typo="Typo.h6" Class="mb-2">العملاء</MudText>
     <MudDataGrid Items="@_clients" SortMode="SortMode.Multiple" QuickFilter="@MatchClient" Elevation="1" RowsPerPage="int.MaxValue" Class="mb-6">
         <Columns>
@@ -83,6 +101,7 @@ else
 
 @code {
     private List<ClientDto> _clients = new();
+    private List<ClientDto> _subscribers = new();
     private List<SupportPaymentDto> _payments = new();
     private decimal _price = 1000;
     private bool _loading = true;
@@ -103,6 +122,8 @@ else
             await Task.WhenAll(clientsTask, paymentsTask, settingsTask);
 
             _clients = clientsTask.Result;
+            _subscribers = _clients.Where(c => c.EditionSystem && c.Subscription.OnlineUntil != null)
+                .OrderBy(c => c.Subscription.StoreUntil < c.Subscription.OnlineUntil ? c.Subscription.StoreUntil : c.Subscription.OnlineUntil).ToList();
             _payments = paymentsTask.Result;
             _price = settingsTask.Result.YearlyPrice;
             _loadFailed = false;

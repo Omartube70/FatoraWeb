@@ -50,6 +50,7 @@ public static class StoreWords
         ("copied", "اللينك اتنسخ.", "Link copied."),
         ("open", "الموقع مفتوح للزباين", "The website is open"),
         ("closed", "الموقع مقفول", "The website is closed"),
+        ("paused", "اشتراك المتجر خلص، والزباين مش شايفين الموقع. كلّم سيكاش للتجديد.", "The store's subscription has ended and customers cannot see the website. Contact SeeCash to renew."),
         ("openIt", "افتح الموقع", "Open the website"),
         ("closeIt", "اقفل الموقع", "Close the website"),
         ("all", "كل التصنيفات", "All categories"),

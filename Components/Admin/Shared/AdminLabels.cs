@@ -59,6 +59,7 @@ public static class AdminLabels
         ["StoreRefused"] = "رفض طلب موقع محل",
         ["StoreStopped"] = "إيقاف موقع محل",
         ["ClientOtpShown"] = "عرض كود دخول عميل",
+        ["ClientSubscriptionChanged"] = "تعديل اشتراكات عميل",
     };
 
     public static string Action(string action) => Actions.TryGetValue(action, out var label) ? label : action;

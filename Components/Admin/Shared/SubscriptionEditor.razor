@@ -1,0 +1,47 @@
+@* The country, the two monthly services and the support of a client. Shared by the new license and the client's own dialog. *@
+<MudSelect T="string" @bind-Value="Model.Country" Label="الدولة" Variant="Variant.Outlined" Class="mb-3">
+    <MudSelectItem T="string" Value="@("EG")">مصر</MudSelectItem>
+    <MudSelectItem T="string" Value="@("SA")">السعودية</MudSelectItem>
+</MudSelect>
+
+<MudSelect T="string" Value="Model.OnlinePlan" ValueChanged="OnPlanChanged" Label="خدمة الأونلاين (شهري)" Variant="Variant.Outlined" Class="mb-3">
+    @foreach (var (key, name) in Editions.OnlinePlans)
+    {
+        <MudSelectItem T="string" Value="@key">@name</MudSelectItem>
+    }
+</MudSelect>
+
+@if (Model.OnlinePlan != "None")
+{
+    <div class="d-flex align-center flex-wrap gap-2 mb-3">
+        <MudDatePicker @bind-Date="Model.OnlineUntil" Label="الأونلاين مدفوع لحد" DateFormat="yyyy/MM/dd" Variant="Variant.Outlined" Required="true" RequiredError="اختر التاريخ" />
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => Model.OnlineUntil = AddMonth(Model.OnlineUntil))">+ شهر</MudButton>
+    </div>
+    <div class="d-flex align-center flex-wrap gap-2 mb-1">
+        <MudDatePicker @bind-Date="Model.StoreUntil" Label="المتجر الإلكتروني مدفوع لحد" DateFormat="yyyy/MM/dd" Clearable="true" Variant="Variant.Outlined"
+                       HelperText="فاضي = من غير متجر" />
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => Model.StoreUntil = AddMonth(Model.StoreUntil))">+ شهر</MudButton>
+    </div>
+    <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary">
+        بعد التاريخ فيه 7 أيام سماح، وبعدها الربط بالإنترنت والمتجر بيقفلوا لوحدهم والبرنامج بيفضل شغال. التجديد بيرجعهم من غير تفعيل جديد.
+    </MudText>
+}
+
+<MudDatePicker @bind-Date="Model.SupportUntil" Label="الدعم الفني ساري لحد" DateFormat="yyyy/MM/dd" Clearable="true" Variant="Variant.Outlined"
+               HelperText="فاضي = من غير متابعة دعم" />
+
+@code {
+    [Parameter, EditorRequired] public SubscriptionRequest Model { get; set; } = default!;
+
+    private void OnPlanChanged(string plan)
+    {
+        Model.OnlinePlan = plan;
+        if (plan == "None")
+            Model.OnlineUntil = Model.StoreUntil = null;   // the website needs the online service
+        else
+            Model.OnlineUntil ??= AddMonth(null);
+    }
+
+    /// <summary>From the last paid day, or from today when it has passed (or there is none).</summary>
+    private static DateTime AddMonth(DateTime? until) => (until is { } day && day > DateTime.Today ? day : DateTime.Today).AddMonths(1);
+}

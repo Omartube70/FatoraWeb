@@ -119,6 +119,28 @@ else
         }
     </MudPaper>
 
+    <MudPaper Class="pa-4 mb-4" Elevation="1">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-2">
+            <MudText Typo="Typo.h6">الأونلاين والمتجر</MudText>
+            @if (_client.EditionSystem)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Autorenew" OnClick="EditSubscriptionAsync">تجديد / تعديل الاشتراكات</MudButton>
+            }
+        </div>
+        @if (_client.EditionSystem)
+        {
+            <MudGrid>
+                <MudItem xs="12" sm="6" md="4"><MudText><b>الدولة:</b> @Editions.Country(_client.Subscription.Country)</MudText></MudItem>
+                <MudItem xs="12" sm="6" md="4"><MudText><b>الأونلاين:</b> @Editions.OnlinePlan(_client.Subscription.OnlinePlan) @Until(_client.Subscription.OnlineUntil, _client.Subscription.OnlineActive)</MudText></MudItem>
+                <MudItem xs="12" sm="6" md="4"><MudText><b>المتجر:</b> @(_client.Subscription.StoreUntil is null ? "مش مشترك" : "") @Until(_client.Subscription.StoreUntil, _client.Subscription.StoreActive)</MudText></MudItem>
+            </MudGrid>
+        }
+        else
+        {
+            <MudText Color="Color.Secondary">النظام القديم: الربط والمتجر مفتوحين من غير اشتراك ولا تاريخ انتهاء.</MudText>
+        }
+    </MudPaper>
+
     <MudText Typo="Typo.h6" Class="mb-2">التراخيص</MudText>
     @if (_licenses.Count == 0)
     {
@@ -129,6 +151,7 @@ else
         <MudTable Items="@_licenses" Dense="true" Hover="true" Class="mb-6" RowsPerPage="int.MaxValue">
             <HeaderContent>
                 <MudTh>المفتاح</MudTh>
+                <MudTh>النسخة</MudTh>
                 <MudTh>الباقة</MudTh>
                 <MudTh>الحالة</MudTh>
                 <MudTh>تاريخ الانتهاء</MudTh>
@@ -136,6 +159,7 @@ else
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="المفتاح">@context.LicenseKey</MudTd>
+                <MudTd DataLabel="النسخة">@context.EditionName</MudTd>
                 <MudTd DataLabel="الباقة">@GetPlanName(context.PlanId)</MudTd>
                 <MudTd DataLabel="الحالة"><StatusBadge Status="@context.Status" /></MudTd>
                 <MudTd DataLabel="تاريخ الانتهاء">@DateFmt.FormatDate(context.ExpiryDate)</MudTd>
@@ -234,6 +258,17 @@ else
         if (await dialog.Result is { Canceled: false })
             await ReloadAsync();
     }
+
+    private async Task EditSubscriptionAsync()
+    {
+        var parameters = new DialogParameters<SubscriptionDialog> { { x => x.Client, _client! } };
+        var dialog = await DialogService.ShowAsync<SubscriptionDialog>("الاشتراكات", parameters);
+        if (await dialog.Result is { Canceled: false })
+            await ReloadAsync();
+    }
+
+    private static string Until(DateTime? until, bool active) => until is not { } day ? "" :
+        $"لحد {day:yyyy/MM/dd}" + (!active ? " (مقفول)" : day.Date < DateTime.UtcNow.Date ? " (في أيام السماح)" : "");
 
     private async Task AddPaymentAsync()
     {

@@ -176,8 +176,8 @@
         var s = panel.settings, counts = panel.counts;
 
         $('[data-sp-shop]').textContent = s.name;
-        $('[data-sp-state]').textContent = say(s.isEnabled ? 'open' : 'closed');
-        $('.sp-status').classList.toggle('is-open', s.isEnabled);
+        $('[data-sp-state]').textContent = say(panel.paused ? 'paused' : s.isEnabled ? 'open' : 'closed');
+        $('.sp-status').classList.toggle('is-open', s.isEnabled && !panel.paused);
         $('[data-sp-toggle]').textContent = say(s.isEnabled ? 'closeIt' : 'openIt');
         ['retail', 'wholesale'].forEach(function (kind) {
             $('[data-sp-' + kind + ']').textContent = linkOf(kind).replace(/^https?:\/\//, '');

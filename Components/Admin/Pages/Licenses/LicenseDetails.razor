@@ -32,11 +32,19 @@ else
                 <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">بيانات الترخيص</MudText>
                 <MudText><b>المفتاح:</b> @_license.LicenseKey</MudText>
                 <MudText><b>النوع:</b> @_license.Type</MudText>
-                <MudText><b>أقصى عدد أجهزة:</b> @_license.MaxDevices</MudText>
-                <MudText><b>يفتح على:</b> @PlatformLabel(_license.Platform)</MudText>
-                <MudText><b>الربط مع السيرفر:</b> @(_license.AllowSync ? "مسموح" : "مقفول")</MudText>
-                <MudText><b>شاشة الكاشير:</b> @CashierLabel(LicenseFeatures.Parse(_license.Features).CashierMode)</MudText>
-                <MudText><b>المميزات:</b> @FeaturesLabel(_license.Features)</MudText>
+                <MudText><b>النسخة:</b> @_license.EditionName</MudText>
+                @if (_license.Edition != Editions.Legacy)
+                {
+                    <MudText><b>الأجهزة:</b> كمبيوتر @_license.MaxComputers · موبايل @_license.MaxMobiles</MudText>
+                }
+                else
+                {
+                    <MudText><b>أقصى عدد أجهزة:</b> @_license.MaxDevices</MudText>
+                    <MudText><b>يفتح على:</b> @PlatformLabel(_license.Platform)</MudText>
+                    <MudText><b>الربط مع السيرفر:</b> @(_license.AllowSync ? "مسموح" : "مقفول")</MudText>
+                    <MudText><b>شاشة الكاشير:</b> @CashierLabel(LicenseFeatures.Parse(_license.Features).CashierMode)</MudText>
+                    <MudText><b>المميزات:</b> @FeaturesLabel(_license.Features)</MudText>
+                }
                 <MudText><b>تاريخ الإنشاء:</b> @DateFmt.FormatDate(_license.CreatedAt)</MudText>
                 <MudText><b>آخر تحقق:</b> @DateFmt.FormatDateTime(_license.LastValidationAt)</MudText>
             </MudPaper>
@@ -59,6 +67,9 @@ else
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-4 d-flex flex-column gap-2" Elevation="1">
                 <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">إجراءات</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="OpenEditDialog">
+                    @(_license.Edition == Editions.Legacy ? "تعديل" : "ترقية / تعديل الأجهزة")
+                </MudButton>
                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Autorenew" OnClick="OpenRenewDialog">تجديد</MudButton>
                 @if (_license.Status != "Suspended")
                 {
@@ -161,6 +172,21 @@ else
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async Task OpenEditDialog()
+    {
+        List<PlanDto> plans;
+        try { plans = await PlansApi.GetAllAsync(); }
+        catch (ApiException ex) { HandleError(ex); return; }
+
+        var parameters = new DialogParameters<LicenseEditDialog> { { x => x.Existing, _license! }, { x => x.Plans, plans } };
+        var dialog = await DialogService.ShowAsync<LicenseEditDialog>("تعديل الترخيص", parameters);
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add("تم حفظ الترخيص", Severity.Success);
+            await LoadAsync();
         }
     }
 

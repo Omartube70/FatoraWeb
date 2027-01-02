@@ -4,18 +4,35 @@
     </TitleContent>
     <DialogContent>
         <MudForm Model="_model" @ref="_form">
+            @if (!Existing.IsOldPaid)
+            {
+                <EditionEditor Edition="@_edition" EditionChanged="OnEditionChanged" @bind-Computers="_computers" @bind-Mobiles="_mobiles"
+                               LegacyLabel="@(Existing.Edition == Editions.Legacy ? "تجربة / النظام القديم" : null)" />
+            }
+            @if (IsEdition && Existing.Edition == Editions.Legacy)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                    المفتاح هيفضل هو هو عند العميل. الأونلاين والمتجر والدولة بتتحدد بعد الحفظ من صفحة العميل.
+                </MudAlert>
+            }
             <MudSelect T="int" @bind-Value="_model.PlanId" Label="الباقة" Variant="Variant.Outlined" Class="mb-3" Required="true">
                 @foreach (var plan in Plans)
                 {
                     <MudSelectItem T="int" Value="@plan.PlanId">@plan.Name</MudSelectItem>
                 }
             </MudSelect>
-            <MudNumericField @bind-Value="_model.MaxDevices" Label="أقصى عدد أجهزة" Variant="Variant.Outlined" Class="mb-3" Required="true" Min="1" />
+            @if (!IsEdition)
+            {
+                <MudNumericField @bind-Value="_model.MaxDevices" Label="أقصى عدد أجهزة" Variant="Variant.Outlined" Class="mb-3" Required="true" Min="1" />
+            }
             <MudDatePicker @bind-Date="_expiryDate" Label="تاريخ الانتهاء" Variant="Variant.Outlined" Required="true" Class="mb-3" />
 
-            <MudDivider Class="my-3" />
-            <LicenseCapabilitiesEditor @bind-Platform="_platform" @bind-AllowSync="_allowSync"
-                                       @bind-CashierMode="_features.CashierMode" @bind-Allowed="_features.Allowed" />
+            @if (!IsEdition)
+            {
+                <MudDivider Class="my-3" />
+                <LicenseCapabilitiesEditor @bind-Platform="_platform" @bind-AllowSync="_allowSync"
+                                           @bind-CashierMode="_features.CashierMode" @bind-Allowed="_features.Allowed" />
+            }
             <MudText Typo="Typo.caption" Class="d-block mt-2 mud-text-secondary">
                 التغيير هنا يوصل لبرنامج العميل مع أول تحقق من الترخيص — من غير ما يعيد التفعيل.
             </MudText>
@@ -48,6 +65,21 @@
     private bool _allowSync = true;
     private LicenseFeatures _features = new();
 
+    private string _edition = Editions.Legacy;
+    private int _computers = 1, _mobiles;
+    private bool IsEdition => _edition != Editions.Legacy;
+
+    private void OnEditionChanged(string edition)
+    {
+        // a trial that is sold: an edition is bought once
+        if (!IsEdition && edition != Editions.Legacy && Plans.FirstOrDefault(p => p is { IsActive: true, DurationDays: >= 36500 }) is { } lifetime)
+        {
+            _model.PlanId = lifetime.PlanId;
+            _expiryDate = DateTime.Today.AddDays(lifetime.DurationDays);
+        }
+        _edition = edition;
+    }
+
     private class FormModel
     {
         public int PlanId { get; set; }
@@ -60,6 +92,11 @@
     {
         _model = new FormModel { PlanId = Existing.PlanId, MaxDevices = Existing.MaxDevices };
         _expiryDate = Existing.ExpiryDate;
+        _edition = Existing.Edition;
+        if (IsEdition)
+            (_computers, _mobiles) = (Existing.MaxComputers ?? 0, Existing.MaxMobiles ?? 0);
+        else if (Existing.Platform == "Mobile")
+            (_computers, _mobiles) = (0, 1);
         _platform = string.IsNullOrWhiteSpace(Existing.Platform) ? "Both" : Existing.Platform;
         _allowSync = Existing.AllowSync;
         _features = LicenseFeatures.Parse(Existing.Features);   // an older license = everything
@@ -71,6 +108,11 @@
     {
         await _form.Validate();
         if (!_form.IsValid || _saving || _expiryDate is null) return;
+        if (IsEdition && _computers + _mobiles == 0)
+        {
+            Snackbar.Add("الترخيص محتاج جهاز واحد على الأقل", Severity.Error);
+            return;
+        }
 
         _saving = true;
         try
@@ -82,7 +124,10 @@
                 ExpiryDate = _expiryDate.Value,
                 Platform = _platform,
                 AllowSync = _allowSync,
-                Features = _features.ToJsonOrNull()
+                Features = _features.ToJsonOrNull(),
+                Edition = IsEdition ? _edition : null,
+                MaxComputers = IsEdition ? _computers : null,
+                MaxMobiles = IsEdition ? _mobiles : null
             });
 
             MudDialog.Close(DialogResult.Ok(true));
