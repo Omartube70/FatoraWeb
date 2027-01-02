@@ -7,7 +7,7 @@
             @if (!Existing.IsOldPaid)
             {
                 <EditionEditor Edition="@_edition" EditionChanged="OnEditionChanged" @bind-Computers="_computers" @bind-Mobiles="_mobiles"
-                               LegacyLabel="@(Existing.Edition == Editions.Legacy ? "تجربة / النظام القديم" : null)" />
+                               LegacyLabel="@(Existing.Edition == Editions.Legacy ? "تجربة" : null)" />
             }
             @if (IsEdition && Existing.Edition == Editions.Legacy)
             {
@@ -15,17 +15,19 @@
                     المفتاح هيفضل هو هو عند العميل. الأونلاين والمتجر والدولة بتتحدد بعد الحفظ من صفحة العميل.
                 </MudAlert>
             }
-            <MudSelect T="int" @bind-Value="_model.PlanId" Label="الباقة" Variant="Variant.Outlined" Class="mb-3" Required="true">
-                @foreach (var plan in Plans)
-                {
-                    <MudSelectItem T="int" Value="@plan.PlanId">@plan.Name</MudSelectItem>
-                }
-            </MudSelect>
+            @if (Existing is { IsTrial: false, IsLifetime: false } && Lifetime != null)
+            {
+                <MudCheckBox T="bool" Value="@(_model.PlanId == Lifetime.PlanId)" ValueChanged="SetLifetime" Color="Color.Primary" Class="mb-3"
+                             Label="خليه مدى الحياة (دلوقتي بمدة محددة)" />
+            }
             @if (!IsEdition)
             {
                 <MudNumericField @bind-Value="_model.MaxDevices" Label="أقصى عدد أجهزة" Variant="Variant.Outlined" Class="mb-3" Required="true" Min="1" />
             }
-            <MudDatePicker @bind-Date="_expiryDate" Label="تاريخ الانتهاء" Variant="Variant.Outlined" Required="true" Class="mb-3" />
+            @if (ShowExpiry)
+            {
+                <MudDatePicker @bind-Date="_expiryDate" Label="تاريخ الانتهاء" Variant="Variant.Outlined" Required="true" Class="mb-3" />
+            }
 
             @if (!IsEdition)
             {
@@ -53,7 +55,6 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Inject] private LicensesService LicensesApi { get; set; } = default!;
-    [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     [Parameter, EditorRequired] public LicenseDto Existing { get; set; } = default!;
@@ -70,15 +71,31 @@
     private int _computers = 1, _mobiles;
     private bool IsEdition => _edition != Editions.Legacy;
 
+    private PlanDto? Lifetime => PlanDto.Lifetime(Plans);
+
+    /// <summary>A license for life has no date to choose, unless it was given a near one by hand before.</summary>
+    private bool ShowExpiry => !(Existing.IsLifetime || _model.PlanId != Existing.PlanId) || _expiryDate < DateTime.Today.AddYears(20);
+
     private void OnEditionChanged(string edition)
     {
-        // a trial that is sold: an edition is bought once
-        if (!IsEdition && edition != Editions.Legacy && Plans.FirstOrDefault(p => p is { IsActive: true, DurationDays: >= 36500 }) is { } lifetime)
-        {
-            _model.PlanId = lifetime.PlanId;
-            _expiryDate = DateTime.Today.AddDays(lifetime.DurationDays);
-        }
+        // a trial that is sold is for life; choosing "trial" again gives its own days back
+        if (Existing.Edition == Editions.Legacy)
+            SetLifetime(edition != Editions.Legacy);
         _edition = edition;
+    }
+
+    private void SetLifetime(bool on)
+    {
+        if (on && Lifetime != null && !Existing.IsLifetime)
+        {
+            _model.PlanId = Lifetime.PlanId;
+            _expiryDate = DateTime.Today.AddDays(Lifetime.DurationDays);
+        }
+        else if (!on)
+        {
+            _model.PlanId = Existing.PlanId;
+            _expiryDate = Existing.ExpiryDate;
+        }
     }
 
     private class FormModel
@@ -115,17 +132,10 @@
             return;
         }
 
-        // a trial on a paid plan without an edition: an old-system license for good
-        if (Existing.IsTrial && !IsEdition && _model.PlanId != Existing.PlanId)
+        if (Existing.IsTrial && IsEdition && _model.PlanId == Existing.PlanId)   // sold, but still with the trial's days
         {
-            var parameters = new DialogParameters<ConfirmDialog>
-            {
-                { x => x.Title, "من غير نسخة؟" },
-                { x => x.Message, "كده العميل هيبقى على النظام القديم: كل المميزات مفتوحة، والأونلاين والمتجر من غير اشتراك، ومش هينفع يتحول لنسخة بعدين. لو اشترى نسخة، ارجع واختارها." },
-                { x => x.ConfirmText, "خليه على القديم" }
-            };
-            var sure = await DialogService.ShowAsync<ConfirmDialog>("من غير نسخة؟", parameters);
-            if (await sure.Result is not { Canceled: false }) return;
+            Snackbar.Add("مفيش نوع ترخيص مدى الحياة شغال على السيرفر", Severity.Error);
+            return;
         }
 
         _saving = true;

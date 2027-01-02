@@ -19,13 +19,9 @@
                     العميل ده عنده ترخيص قديم: الترخيص الجديد هيشتغل بالنسخة دي، والأونلاين والمتجر هيفضلوا مفتوحين له من غير اشتراك.
                 </MudAlert>
             }
-            <MudSelect T="int?" @bind-Value="_model.PlanId" Label="الباقة" Variant="Variant.Outlined" Class="mb-3"
-                       Required="true" RequiredError="اختر الباقة">
-                @foreach (var plan in Plans.Where(p => p.IsActive))
-                {
-                    <MudSelectItem T="int?" Value="@plan.PlanId">@plan.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <MudText Typo="Typo.caption" Class="d-block mb-3 mud-text-secondary">
+                الترخيص مدى الحياة، والدعم الفني سنوي وبيتحدد لوحده@(_edition == Editions.Legacy ? " من صفحة العميل" : "").
+            </MudText>
             <MudDatePicker @bind-Date="_startDate" Label="تاريخ البدء (اختياري)" Variant="Variant.Outlined" Class="mb-3" />
 
             @if (_edition == Editions.Legacy)
@@ -94,14 +90,11 @@
     private void OnEditionChanged(string edition)
     {
         _edition = edition;
-        if (IsEdition)   // an edition is bought once
-            _model.PlanId ??= Plans.FirstOrDefault(p => p is { IsActive: true, DurationDays: >= 36500 })?.PlanId;
     }
 
     private class FormModel
     {
         public int? ClientId { get; set; }
-        public int? PlanId { get; set; }
     }
 
     private FormModel _model = new();
@@ -118,6 +111,12 @@
             return;
         }
 
+        if (PlanDto.Lifetime(Plans) is not { } lifetime)
+        {
+            Snackbar.Add("مفيش نوع ترخيص مدى الحياة شغال على السيرفر", Severity.Error);
+            return;
+        }
+
         _saving = true;
         try
         {
@@ -128,7 +127,7 @@
             await LicensesApi.CreateAsync(new CreateLicenseRequest
             {
                 ClientId = _model.ClientId!.Value,
-                PlanId = _model.PlanId!.Value,
+                PlanId = lifetime.PlanId,
                 StartDate = _startDate,
                 Platform = _platform,
                 AllowSync = _allowSync,

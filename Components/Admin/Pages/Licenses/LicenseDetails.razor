@@ -51,7 +51,7 @@ else
         </MudItem>
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-4" Elevation="1">
-                <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">العميل والباقة</MudText>
+                <MudText Typo="Typo.subtitle2" Color="Color.Secondary" Class="mb-2">العميل والمدة</MudText>
                 @if (_client is not null)
                 {
                     <MudText>
@@ -59,9 +59,9 @@ else
                         <MudLink Href="@($"/admin/clients/{_client.ClientId}")">@_client.BusinessName</MudLink>
                     </MudText>
                 }
-                <MudText><b>الباقة:</b> @(_plan?.Name ?? $"#{_license.PlanId}")</MudText>
+                <MudText><b>النوع:</b> @_license.TypeName</MudText>
                 <MudText><b>تاريخ البدء:</b> @DateFmt.FormatDate(_license.StartDate)</MudText>
-                <MudText><b>تاريخ الانتهاء:</b> @DateFmt.FormatDate(_license.ExpiryDate)</MudText>
+                <MudText><b>تاريخ الانتهاء:</b> @(_license.NeverEnds ? "لا ينتهي" : DateFmt.FormatDate(_license.ExpiryDate))</MudText>
             </MudPaper>
         </MudItem>
         <MudItem xs="12" md="4">
@@ -145,7 +145,6 @@ else
 
     private LicenseDto? _license;
     private ClientDto? _client;
-    private PlanDto? _plan;
     private List<ActivationDto> _activations = new();
     private bool _loading = true;
 
@@ -158,11 +157,9 @@ else
         {
             _license = await LicensesApi.GetByIdAsync(LicenseId);
             var clientTask = ClientsApi.GetByIdAsync(_license.ClientId);
-            var planTask = PlansApi.GetByIdAsync(_license.PlanId);
             var activationsTask = LicensesApi.GetActivationsAsync(LicenseId);
-            await Task.WhenAll(clientTask, planTask, activationsTask);
+            await Task.WhenAll(clientTask, activationsTask);
             _client = clientTask.Result;
-            _plan = planTask.Result;
             _activations = activationsTask.Result;
         }
         catch (ApiException)
@@ -196,7 +193,7 @@ else
         {
             { x => x.LicenseId, LicenseId },
             { x => x.IsTrial, _license!.IsTrial },
-            { x => x.Plans, _plan is null ? new List<PlanDto>() : new List<PlanDto> { _plan } }
+            { x => x.IsLifetime, _license!.IsLifetime }
         };
         var dialog = await DialogService.ShowAsync<RenewLicenseDialog>("تجديد الترخيص", parameters);
         var result = await dialog.Result;

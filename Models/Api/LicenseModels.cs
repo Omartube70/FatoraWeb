@@ -35,6 +35,16 @@ public class LicenseDto
     public bool IsTrial => Type == "Trial";
 
     [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsLifetime => Type == "Lifetime";
+
+    /// <summary>For life and not given a near end by hand: there is no date worth showing.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool NeverEnds => IsLifetime && ExpiryDate > DateTime.UtcNow.AddYears(20);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string TypeName => Type switch { "Trial" => "تجربة", "Lifetime" => "مدى الحياة", "Subscription" => "مدة محددة", _ => "—" };
+
+    [System.Text.Json.Serialization.JsonIgnore]
     public string EditionName => Edition == Editions.Legacy && IsTrial ? "تجربة" : Editions.Name(Edition);
 
     public DateTime CreatedAt { get; set; }

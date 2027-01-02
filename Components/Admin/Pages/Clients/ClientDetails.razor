@@ -4,7 +4,6 @@
 @inherits AdminComponentBase
 @inject ClientsService ClientsApi
 @inject LicensesService LicensesApi
-@inject PlansService PlansApi
 @inject SupportService SupportApi
 @inject IDialogService DialogService
 @inject DateService DateFmt
@@ -152,7 +151,7 @@ else
             <HeaderContent>
                 <MudTh>المفتاح</MudTh>
                 <MudTh>النسخة</MudTh>
-                <MudTh>الباقة</MudTh>
+                <MudTh>النوع</MudTh>
                 <MudTh>الحالة</MudTh>
                 <MudTh>تاريخ الانتهاء</MudTh>
                 <MudTh></MudTh>
@@ -160,9 +159,9 @@ else
             <RowTemplate>
                 <MudTd DataLabel="المفتاح">@context.LicenseKey</MudTd>
                 <MudTd DataLabel="النسخة">@context.EditionName</MudTd>
-                <MudTd DataLabel="الباقة">@GetPlanName(context.PlanId)</MudTd>
+                <MudTd DataLabel="النوع">@context.TypeName</MudTd>
                 <MudTd DataLabel="الحالة"><StatusBadge Status="@context.Status" /></MudTd>
-                <MudTd DataLabel="تاريخ الانتهاء">@DateFmt.FormatDate(context.ExpiryDate)</MudTd>
+                <MudTd DataLabel="تاريخ الانتهاء">@(context.NeverEnds ? "لا ينتهي" : DateFmt.FormatDate(context.ExpiryDate))</MudTd>
                 <MudTd>
                     <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Href="@($"/admin/licenses/{context.LicenseId}")" />
                 </MudTd>
@@ -197,7 +196,6 @@ else
 
     private ClientDto? _client;
     private List<LicenseDto> _licenses = new();
-    private List<PlanDto> _plans = new();
     private bool _loading = true;
     private List<SupportPaymentDto> _payments = new();
     private List<AuditLogDto> _history = new();
@@ -210,11 +208,9 @@ else
         {
             var clientTask = ClientsApi.GetByIdAsync(ClientId);
             var licensesTask = LicensesApi.GetAllAsync();
-            var plansTask = PlansApi.GetAllAsync();
-            await Task.WhenAll(clientTask, licensesTask, plansTask);
+            await Task.WhenAll(clientTask, licensesTask);
 
             _client = clientTask.Result;
-            _plans = plansTask.Result;
             _licenses = licensesTask.Result.Where(l => l.ClientId == ClientId).ToList();
             await LoadSupportAsync();
         }
@@ -297,7 +293,6 @@ else
             await ReloadAsync();
     }
 
-    private string GetPlanName(int planId) => _plans.FirstOrDefault(p => p.PlanId == planId)?.Name ?? $"#{planId}";
 
     private async Task DismissDeletionAsync()
     {

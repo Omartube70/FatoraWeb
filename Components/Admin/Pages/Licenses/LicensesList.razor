@@ -46,11 +46,9 @@ else
                 <CellTemplate>@GetClientName(context.Item.ClientId)</CellTemplate>
             </TemplateColumn>
             <PropertyColumn Property="x => x.EditionName" Title="النسخة" />
-            <TemplateColumn Title="الباقة" Sortable="false">
-                <CellTemplate>@GetPlanName(context.Item.PlanId)</CellTemplate>
-            </TemplateColumn>
+            <PropertyColumn Property="x => x.TypeName" Title="النوع" />
             <TemplateColumn Title="تاريخ الانتهاء">
-                <CellTemplate>@DateFmt.FormatDate(context.Item.ExpiryDate)</CellTemplate>
+                <CellTemplate>@(context.Item.NeverEnds ? "لا ينتهي" : DateFmt.FormatDate(context.Item.ExpiryDate))</CellTemplate>
             </TemplateColumn>
             <TemplateColumn Title="الحالة" Sortable="false">
                 <CellTemplate><StatusBadge Status="@context.Item.Status" /></CellTemplate>
@@ -114,7 +112,6 @@ else
     }
 
     private string GetClientName(int clientId) => _clients.FirstOrDefault(c => c.ClientId == clientId)?.BusinessName ?? $"#{clientId}";
-    private string GetPlanName(int planId) => _plans.FirstOrDefault(p => p.PlanId == planId)?.Name ?? $"#{planId}";
 
     private bool QuickFilter(LicenseDto l)
     {
@@ -156,7 +153,7 @@ else
         {
             { x => x.LicenseId, license.LicenseId },
             { x => x.IsTrial, license.IsTrial },
-            { x => x.Plans, _plans }
+            { x => x.IsLifetime, license.IsLifetime }
         };
         var dialog = await DialogService.ShowAsync<RenewLicenseDialog>("تجديد الترخيص", parameters);
         var result = await dialog.Result;
