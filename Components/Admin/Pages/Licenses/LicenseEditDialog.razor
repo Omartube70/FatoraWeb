@@ -53,6 +53,7 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Inject] private LicensesService LicensesApi { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     [Parameter, EditorRequired] public LicenseDto Existing { get; set; } = default!;
@@ -112,6 +113,19 @@
         {
             Snackbar.Add("الترخيص محتاج جهاز واحد على الأقل", Severity.Error);
             return;
+        }
+
+        // a trial on a paid plan without an edition: an old-system license for good
+        if (Existing.IsTrial && !IsEdition && _model.PlanId != Existing.PlanId)
+        {
+            var parameters = new DialogParameters<ConfirmDialog>
+            {
+                { x => x.Title, "من غير نسخة؟" },
+                { x => x.Message, "كده العميل هيبقى على النظام القديم: كل المميزات مفتوحة، والأونلاين والمتجر من غير اشتراك، ومش هينفع يتحول لنسخة بعدين. لو اشترى نسخة، ارجع واختارها." },
+                { x => x.ConfirmText, "خليه على القديم" }
+            };
+            var sure = await DialogService.ShowAsync<ConfirmDialog>("من غير نسخة؟", parameters);
+            if (await sure.Result is not { Canceled: false }) return;
         }
 
         _saving = true;

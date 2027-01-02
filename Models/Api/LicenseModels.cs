@@ -29,10 +29,13 @@ public class LicenseDto
 
     /// <summary>Sold before the editions, and not a trial.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsOldPaid => Edition == Editions.Legacy && Type != "Trial";
+    public bool IsOldPaid => Edition == Editions.Legacy && !IsTrial;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string EditionName => Edition == Editions.Legacy && Type == "Trial" ? "تجربة" : Editions.Name(Edition);
+    public bool IsTrial => Type == "Trial";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string EditionName => Edition == Editions.Legacy && IsTrial ? "تجربة" : Editions.Name(Edition);
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

@@ -155,6 +155,7 @@ else
         var parameters = new DialogParameters<RenewLicenseDialog>
         {
             { x => x.LicenseId, license.LicenseId },
+            { x => x.IsTrial, license.IsTrial },
             { x => x.Plans, _plans }
         };
         var dialog = await DialogService.ShowAsync<RenewLicenseDialog>("تجديد الترخيص", parameters);
